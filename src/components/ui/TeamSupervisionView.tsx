@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useErp } from '@/lib/store';
 import { Role, UserProfile } from '@/types';
 import {
@@ -129,9 +129,12 @@ export const TeamSupervisionView: React.FC = () => {
   const [drLeads, setDrLeads] = useState('5');
   const hasFiledToday = hasSubmittedDailyReport(currentUser.id);
 
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const flashNotice = (msg: string) => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     setNotice(msg);
-    setTimeout(() => setNotice(null), 3500);
+    noticeTimerRef.current = setTimeout(() => setNotice(null), 3500);
   };
 
   const handleInAppLogin = (e: React.FormEvent) => {

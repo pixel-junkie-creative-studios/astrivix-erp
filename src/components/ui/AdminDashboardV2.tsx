@@ -61,8 +61,8 @@ export const AdminDashboardV2: React.FC<AdminDashboardV2Props> = ({
   } = useErp();
 
   // Role permissions: Jithin can view and upload leads, but CANNOT approve or undo deals
-  const isJithin = currentUser.id === 'user-jithin' || currentUser.role === 'marketer';
-  const canManageDealApproval = !isJithin;
+  const isRestrictedStaff = currentUser.id === 'user-jithin' || currentUser.role === 'marketer';
+  const canManageDealApproval = !isRestrictedStaff;
 
   // Jithin daily report form state
   const [reportWins, setReportWins] = useState('');
@@ -71,7 +71,7 @@ export const AdminDashboardV2: React.FC<AdminDashboardV2Props> = ({
   const [reportBlockers, setReportBlockers] = useState('');
   const [reportSuccessNotice, setReportSuccessNotice] = useState<string | null>(null);
 
-  const handleSubmitJithinReport = (e: React.FormEvent) => {
+  const handleSubmitDailyReport = (e: React.FormEvent) => {
     e.preventDefault();
     if (!reportWins.trim()) return;
 
@@ -179,7 +179,7 @@ export const AdminDashboardV2: React.FC<AdminDashboardV2Props> = ({
               Logged-in Executive: <strong className="text-slate-900">{currentUser.name}</strong> ({currentUser.designation})
             </p>
 
-            <form onSubmit={handleSubmitJithinReport} className="space-y-4 text-xs">
+            <form onSubmit={handleSubmitDailyReport} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-slate-600 font-mono block mb-1">Logged Shift Hours</label>
