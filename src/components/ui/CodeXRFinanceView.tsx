@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useErp } from '@/lib/store';
 import { InvoiceRecord } from '@/types';
-import { Plus, Edit3, Trash2, CheckCircle2, X } from 'lucide-react';
+import { Plus, Edit3, Trash2, CheckCircle2, X, Printer } from 'lucide-react';
 
 const parseAmount = (val?: string) => {
   if (!val) return 0;
@@ -19,6 +19,7 @@ export const CodeXRFinanceView: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'All' | 'Paid' | 'Pending'>('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<InvoiceRecord | null>(null);
+  const [printInvoice, setPrintInvoice] = useState<InvoiceRecord | null>(null);
 
   const [company, setCompany] = useState('');
   const [client, setClient] = useState('');
@@ -282,7 +283,14 @@ export const CodeXRFinanceView: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    onClick={() => setPrintInvoice(selectedInvoice)}
+                    className="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Print Invoice</span>
+                  </button>
                   <button
                     onClick={() => openEdit(selectedInvoice)}
                     className="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
@@ -420,6 +428,110 @@ export const CodeXRFinanceView: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {printInvoice && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 print:static print:bg-white print:p-0">
+          <div className="bg-white border border-slate-200 rounded-[32px] p-8 w-full max-w-2xl shadow-2xl space-y-6 text-slate-900 print:border-none print:shadow-none print:rounded-none print:max-w-none">
+            <div className="flex items-start justify-between pb-5 border-b border-slate-200">
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                  Astrivix Digital Agency · Tax &amp; Retainer Invoice
+                </div>
+                <h3 className="text-2xl font-extrabold text-slate-900 mt-1">
+                  Invoice {printInvoice.num}
+                </h3>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  Billing Period: <strong className="text-slate-800">{printInvoice.due}</strong>
+                </div>
+              </div>
+
+              <div className="text-right space-y-1">
+                <span
+                  className={`inline-block text-[11px] font-mono font-bold px-3 py-1 rounded-full border ${
+                    getBalanceFor(printInvoice) === 0
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200'
+                  }`}
+                >
+                  {getBalanceFor(printInvoice) === 0 ? 'PAID IN FULL' : printInvoice.status.toUpperCase()}
+                </span>
+                <div className="text-[11px] font-mono text-slate-400">
+                  Generated {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 text-xs bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
+              <div>
+                <div className="text-[10px] font-mono uppercase text-slate-400">Billed To</div>
+                <div className="font-extrabold text-sm text-slate-900 mt-0.5">{printInvoice.company}</div>
+                <div className="text-slate-600">{printInvoice.client}</div>
+              </div>
+              <div className="text-right">
+                <div className="text-[10px] font-mono uppercase text-slate-400">Issued By</div>
+                <div className="font-extrabold text-sm text-slate-900 mt-0.5">Astrivix ERP Studio</div>
+                <div className="text-slate-600">Finance &amp; Operations Desk</div>
+              </div>
+            </div>
+
+            <div className="border border-slate-200 rounded-2xl overflow-hidden">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-mono uppercase text-slate-500">
+                  <tr>
+                    <th className="text-left px-4 py-3">Deliverable / Scope</th>
+                    <th className="text-right px-4 py-3">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {printInvoice.items.map((item, idx) => (
+                    <tr key={idx}>
+                      <td className="px-4 py-3 text-slate-800 font-medium">{item.desc}</td>
+                      <td className="px-4 py-3 text-right font-mono font-bold text-slate-900">{item.amount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs">
+              <div>
+                <span className="text-[10px] font-mono text-slate-400 uppercase block">Total Amount</span>
+                <span className="text-base font-extrabold text-slate-900">{printInvoice.amount}</span>
+              </div>
+              <div>
+                <span className="text-[10px] font-mono text-slate-400 uppercase block">Paid Received</span>
+                <span className="text-base font-extrabold text-emerald-700">
+                  {formatInr(getPaidFor(printInvoice))}
+                </span>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] font-mono text-slate-400 uppercase block">Balance Due</span>
+                <span className="text-base font-extrabold text-amber-600">
+                  {formatInr(getBalanceFor(printInvoice))}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 print:hidden">
+              <button
+                type="button"
+                onClick={() => setPrintInvoice(null)}
+                className="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="btn-black-pill text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

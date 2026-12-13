@@ -23,6 +23,11 @@ import {
   ObjectiveStatus,
   CustomerRecord,
   InvoiceRecord,
+  AuditLogEntry,
+  AuditEntityType,
+  AuditActionType,
+  AuditFieldChange,
+  ExpenseRequest,
 } from '@/types';
 import {
   FOUNDER_CONFIG,
@@ -129,6 +134,16 @@ interface ErpContextType {
   submitLeaveRequest: (data: { leaveType: 'sick' | 'pto' | 'emergency'; startDate: string; endDate: string; reason: string }) => void;
   approveLeaveRequest: (leaveId: string) => void;
   rejectLeaveRequest: (leaveId: string) => void;
+  expenseRequests: ExpenseRequest[];
+  submitExpenseRequest: (data: {
+    category: ExpenseRequest['category'];
+    amount: string;
+    date: string;
+    description: string;
+  }) => void;
+  approveExpenseRequest: (expenseId: string) => void;
+  rejectExpenseRequest: (expenseId: string) => void;
+  auditLogs: AuditLogEntry[];
   addLead: (lead: Omit<ClientHunterLead, 'id'>) => ClientHunterLead;
   updateLead: (leadId: string, patch: Partial<ClientHunterLead>) => void;
   updateLeadStatus: (leadId: string, status: ClientHunterLead['outboundStatus'], stage?: ClientHunterLead['crmStage']) => void;
@@ -190,6 +205,8 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
   const [kanbanTasks, setKanbanTasks] = useState<KanbanTask[]>(INITIAL_KANBAN_TASKS);
   const [vaultAssets] = useState<VaultAsset[]>(INITIAL_VAULT_ASSETS);
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
+  const [expenseRequests, setExpenseRequests] = useState<ExpenseRequest[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [earlyClockOutRequests, setEarlyClockOutRequests] = useState<EarlyClockOutRequest[]>([]);
   const [leads, setLeads] = useState<ClientHunterLead[]>(INITIAL_CLIENT_HUNTER_LEADS);
   const [customers, setCustomers] = useState<CustomerRecord[]>(INITIAL_CUSTOMERS);
@@ -282,6 +299,10 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
         if (savedLeads) setLeads(JSON.parse(savedLeads));
         const savedLeaves = localStorage.getItem(`${STORAGE_PREFIX}leave_requests`);
         if (savedLeaves) setLeaveRequests(JSON.parse(savedLeaves));
+        const savedExpenses = localStorage.getItem(`${STORAGE_PREFIX}expense_requests`);
+        if (savedExpenses) setExpenseRequests(JSON.parse(savedExpenses));
+        const savedAuditLogs = localStorage.getItem(`${STORAGE_PREFIX}audit_logs`);
+        if (savedAuditLogs) setAuditLogs(JSON.parse(savedAuditLogs));
 
         const savedTeam = localStorage.getItem(`${STORAGE_PREFIX}selected_team`);
         if (savedTeam) setSelectedTeamState(savedTeam as any);
@@ -304,6 +325,60 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') {
       localStorage.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(data));
     }
+  };
+
+  const recordAuditLog = (params: {
+    entityType: AuditEntityType;
+    entityId: string;
+    entityLabel: string;
+    action: AuditActionType;
+    summary: string;
+    changes?: AuditFieldChange[];
+    actor?: UserProfile;
+  }) => {
+    const actor = params.actor || currentUser;
+    const entry: AuditLogEntry = {
+      id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: new Date().toLocaleString([], {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      actorId: actor.id,
+      actorName: `${actor.name} (${actor.employeeId})`,
+      actorRole: actor.role,
+      entityType: params.entityType,
+      entityId: params.entityId,
+      entityLabel: params.entityLabel,
+      action: params.action,
+      summary: params.summary,
+      changes: params.changes && params.changes.length > 0 ? params.changes : undefined,
+    };
+    setAuditLogs((prev) => {
+      const next = [entry, ...prev].slice(0, 250);
+      saveToStorage('audit_logs', next);
+      return next;
+    });
+  };
+
+  const postErpSystemAlert = (text: string) => {
+    const alertMsg: ChatMessage = {
+      id: `erp-alert-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      senderId: 'system-raven',
+      senderName: 'Astrivix ERP Bot [SYS]',
+      senderRole: 'operations',
+      senderIcon: 'systems',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      text,
+      channelId: 'general-strategy',
+      postType: 'standard',
+    };
+    setChatMessages((prev) => {
+      const next = [...prev, alertMsg];
+      saveToStorage('chat', next);
+      return next;
+    });
   };
 
   const loginWithCredentials = (identifier: string, pass: string): { success: boolean; message?: string } => {
@@ -769,6 +844,7 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
 
   const clockIn = (userId?: string) => {
     const targetId = userId || currentUser.id;
+    const targetUser = users.find((u) => u.id === targetId) || currentUser;
     const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     const updatedUsers = users.map((u) => (u.id === targetId ? { ...u, clockedIn: true, clockInTime: nowStr } : u));
@@ -780,6 +856,15 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
       setCurrentUser(updatedCur);
       saveToStorage('current_user', updatedCur);
     }
+
+    recordAuditLog({
+      entityType: 'clock',
+      entityId: targetId,
+      entityLabel: targetUser.name,
+      action: 'clock_in',
+      summary: `${targetUser.name} clocked in at ${nowStr}`,
+      changes: [{ field: 'clockedIn', from: 'false', to: `true (${nowStr})` }],
+    });
   };
 
   const hasSubmittedDailyReport = (userId?: string): boolean => {
@@ -871,12 +956,14 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
 
   const clockOut = (userId?: string, force = false): boolean => {
     const targetId = userId || currentUser.id;
+    const targetUser = users.find((u) => u.id === targetId) || currentUser;
     const check = canClockOut(targetId);
 
     if (!force && !check.allowed) {
       return false;
     }
 
+    const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const updatedUsers = users.map((u) => (u.id === targetId ? { ...u, clockedIn: false } : u));
     setUsers(updatedUsers);
     saveToStorage('users', updatedUsers);
@@ -886,6 +973,15 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
       setCurrentUser(updatedCur);
       saveToStorage('current_user', updatedCur);
     }
+
+    recordAuditLog({
+      entityType: 'clock',
+      entityId: targetId,
+      entityLabel: targetUser.name,
+      action: 'clock_out',
+      summary: `${targetUser.name} clocked out at ${nowStr}`,
+      changes: [{ field: 'clockedIn', from: 'true', to: `false (${nowStr})` }],
+    });
     return true;
   };
 
@@ -975,9 +1071,12 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
       deliverableFile: options?.deliverableFile,
     };
 
-    const updatedChat = [...chatMessages, newMsg];
-    setChatMessages(updatedChat);
-    saveToStorage('chat', updatedChat);
+    let updatedChat: ChatMessage[] = [];
+    setChatMessages((prev) => {
+      updatedChat = [...prev, newMsg];
+      saveToStorage('chat', updatedChat);
+      return updatedChat;
+    });
 
     // Check if @astrixx was tagged
     if (text.toLowerCase().includes('@astrixx')) {
@@ -1105,6 +1204,13 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     const updated = [newReq, ...leaveRequests];
     setLeaveRequests(updated);
     saveToStorage('leave_requests', updated);
+    recordAuditLog({
+      entityType: 'leave_expense',
+      entityId: newReq.id,
+      entityLabel: `${currentUser.name} · ${data.leaveType.toUpperCase()} Leave`,
+      action: 'submitted',
+      summary: `Leave requested (${data.startDate} to ${data.endDate}): ${data.reason}`,
+    });
   };
 
   const approveLeaveRequest = (leaveId: string) => {
@@ -1116,9 +1222,16 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     saveToStorage('leave_requests', updated);
 
     if (target) {
-      sendChatMessage(
-        `✓ Leave Request Approved: ${target.userName} • ${target.leaveType.toUpperCase()} (${target.startDate} to ${target.endDate}). Authorized by ${currentUser.name}.`,
-        'general'
+      recordAuditLog({
+        entityType: 'leave_expense',
+        entityId: leaveId,
+        entityLabel: `${target.userName} · ${target.leaveType.toUpperCase()} Leave`,
+        action: 'approved',
+        summary: `Approved leave (${target.startDate} to ${target.endDate})`,
+        changes: [{ field: 'status', from: target.status, to: 'approved' }],
+      });
+      postErpSystemAlert(
+        `[ERP · HR] Leave Approved: ${target.userName} • ${target.leaveType.toUpperCase()} (${target.startDate} to ${target.endDate}). Authorized by ${currentUser.name}.`
       );
     }
   };
@@ -1132,10 +1245,88 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     saveToStorage('leave_requests', updated);
 
     if (target) {
-      sendChatMessage(
-        `✕ Leave Request Declined: ${target.userName} • ${target.leaveType.toUpperCase()} (${target.startDate} to ${target.endDate}). Decided by ${currentUser.name}.`,
-        'general'
+      recordAuditLog({
+        entityType: 'leave_expense',
+        entityId: leaveId,
+        entityLabel: `${target.userName} · ${target.leaveType.toUpperCase()} Leave`,
+        action: 'rejected',
+        summary: `Declined leave (${target.startDate} to ${target.endDate})`,
+        changes: [{ field: 'status', from: target.status, to: 'rejected' }],
+      });
+      postErpSystemAlert(
+        `[ERP · HR] Leave Declined: ${target.userName} • ${target.leaveType.toUpperCase()} (${target.startDate} to ${target.endDate}). Decided by ${currentUser.name}.`
       );
+    }
+  };
+
+  const submitExpenseRequest = (data: {
+    category: ExpenseRequest['category'];
+    amount: string;
+    date: string;
+    description: string;
+  }) => {
+    const newExp: ExpenseRequest = {
+      id: `exp-${Date.now()}`,
+      userId: currentUser.id,
+      userName: `${currentUser.name} (${currentUser.employeeId})`,
+      role: currentUser.role,
+      category: data.category,
+      amount: data.amount,
+      date: data.date,
+      description: data.description,
+      status: 'pending',
+      requestedAt: `Today, ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+    };
+    const updated = [newExp, ...expenseRequests];
+    setExpenseRequests(updated);
+    saveToStorage('expense_requests', updated);
+    recordAuditLog({
+      entityType: 'leave_expense',
+      entityId: newExp.id,
+      entityLabel: `${currentUser.name} · ${data.amount} Expense`,
+      action: 'submitted',
+      summary: `Expense claim (${data.category}) for ${data.amount}: ${data.description}`,
+    });
+  };
+
+  const approveExpenseRequest = (expenseId: string) => {
+    const target = expenseRequests.find((r) => r.id === expenseId);
+    const updated = expenseRequests.map((r) =>
+      r.id === expenseId ? { ...r, status: 'approved' as const, approvedBy: `${currentUser.name} (${currentUser.employeeId})` } : r
+    );
+    setExpenseRequests(updated);
+    saveToStorage('expense_requests', updated);
+    if (target) {
+      recordAuditLog({
+        entityType: 'leave_expense',
+        entityId: expenseId,
+        entityLabel: `${target.userName} · ${target.amount} Expense`,
+        action: 'approved',
+        summary: `Approved expense claim (${target.category}) for ${target.amount}`,
+        changes: [{ field: 'status', from: target.status, to: 'approved' }],
+      });
+      postErpSystemAlert(
+        `[ERP · Finance] Expense Approved: ${target.userName} • ${target.amount} (${target.category}). Authorized by ${currentUser.name}.`
+      );
+    }
+  };
+
+  const rejectExpenseRequest = (expenseId: string) => {
+    const target = expenseRequests.find((r) => r.id === expenseId);
+    const updated = expenseRequests.map((r) =>
+      r.id === expenseId ? { ...r, status: 'rejected' as const, approvedBy: `${currentUser.name} (${currentUser.employeeId})` } : r
+    );
+    setExpenseRequests(updated);
+    saveToStorage('expense_requests', updated);
+    if (target) {
+      recordAuditLog({
+        entityType: 'leave_expense',
+        entityId: expenseId,
+        entityLabel: `${target.userName} · ${target.amount} Expense`,
+        action: 'rejected',
+        summary: `Declined expense claim (${target.category}) for ${target.amount}`,
+        changes: [{ field: 'status', from: target.status, to: 'rejected' }],
+      });
     }
   };
 
@@ -1150,6 +1341,13 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     const updated = [newLead, ...leads];
     setLeads(updated);
     saveToStorage('leads', updated);
+    recordAuditLog({
+      entityType: 'deal',
+      entityId: newLead.id,
+      entityLabel: newLead.companyName,
+      action: 'created',
+      summary: `Added deal for ${newLead.companyName} (${newLead.estimatedBudget})`,
+    });
     return newLead;
   };
 
@@ -1158,6 +1356,7 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     status: ClientHunterLead['outboundStatus'],
     stage?: ClientHunterLead['crmStage']
   ) => {
+    const prev = leads.find((l) => l.id === leadId);
     const updated = leads.map((l) =>
       l.id === leadId
         ? {
@@ -1170,18 +1369,55 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     );
     setLeads(updated);
     saveToStorage('leads', updated);
+    if (prev) {
+      const changes: AuditFieldChange[] = [];
+      if (prev.outboundStatus !== status) changes.push({ field: 'outboundStatus', from: prev.outboundStatus, to: status });
+      if (stage && prev.crmStage !== stage) changes.push({ field: 'crmStage', from: prev.crmStage, to: stage });
+      recordAuditLog({
+        entityType: 'deal',
+        entityId: leadId,
+        entityLabel: prev.companyName,
+        action: 'updated',
+        summary: `Updated deal status for ${prev.companyName} -> ${stage || status}`,
+        changes,
+      });
+    }
   };
 
   const deleteLead = (leadId: string) => {
+    const prev = leads.find((l) => l.id === leadId);
     const updated = leads.filter((l) => l.id !== leadId);
     setLeads(updated);
     saveToStorage('leads', updated);
+    if (prev) {
+      recordAuditLog({
+        entityType: 'deal',
+        entityId: leadId,
+        entityLabel: prev.companyName,
+        action: 'deleted',
+        summary: `Deleted deal ${prev.companyName}`,
+      });
+    }
   };
 
   const updateLead = (leadId: string, patch: Partial<ClientHunterLead>) => {
+    const prev = leads.find((l) => l.id === leadId);
     const updated = leads.map((l) => (l.id === leadId ? { ...l, ...patch, lastActivity: 'Updated today' } : l));
     setLeads(updated);
     saveToStorage('leads', updated);
+    if (prev) {
+      const changes: AuditFieldChange[] = (Object.keys(patch) as (keyof ClientHunterLead)[])
+        .filter((k) => prev[k] !== patch[k])
+        .map((k) => ({ field: String(k), from: String(prev[k] ?? ''), to: String(patch[k] ?? '') }));
+      recordAuditLog({
+        entityType: 'deal',
+        entityId: leadId,
+        entityLabel: patch.companyName || prev.companyName,
+        action: 'updated',
+        summary: `Updated deal ${patch.companyName || prev.companyName}`,
+        changes,
+      });
+    }
   };
 
   const addCustomer = (c: Omit<CustomerRecord, 'id'>): CustomerRecord => {
@@ -1189,19 +1425,50 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     const updated = [created, ...customers];
     setCustomers(updated);
     saveToStorage('customers', updated);
+    recordAuditLog({
+      entityType: 'customer',
+      entityId: created.id,
+      entityLabel: created.company || created.name,
+      action: 'created',
+      summary: `Created customer ${created.company || created.name} (${created.tier})`,
+    });
     return created;
   };
 
   const updateCustomer = (id: string, patch: Partial<CustomerRecord>) => {
+    const prev = customers.find((c) => c.id === id);
     const updated = customers.map((c) => (c.id === id ? { ...c, ...patch } : c));
     setCustomers(updated);
     saveToStorage('customers', updated);
+    if (prev) {
+      const changes: AuditFieldChange[] = (Object.keys(patch) as (keyof CustomerRecord)[])
+        .filter((k) => prev[k] !== patch[k])
+        .map((k) => ({ field: String(k), from: String(prev[k] ?? ''), to: String(patch[k] ?? '') }));
+      recordAuditLog({
+        entityType: 'customer',
+        entityId: id,
+        entityLabel: patch.company || prev.company || prev.name,
+        action: 'updated',
+        summary: `Updated customer ${patch.company || prev.company || prev.name}`,
+        changes,
+      });
+    }
   };
 
   const deleteCustomer = (id: string) => {
+    const prev = customers.find((c) => c.id === id);
     const updated = customers.filter((c) => c.id !== id);
     setCustomers(updated);
     saveToStorage('customers', updated);
+    if (prev) {
+      recordAuditLog({
+        entityType: 'customer',
+        entityId: id,
+        entityLabel: prev.company || prev.name,
+        action: 'deleted',
+        summary: `Deleted customer ${prev.company || prev.name}`,
+      });
+    }
   };
 
   const addInvoice = (inv: Omit<InvoiceRecord, 'id'>): InvoiceRecord => {
@@ -1209,19 +1476,64 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     const updated = [created, ...invoices];
     setInvoices(updated);
     saveToStorage('invoices', updated);
+    recordAuditLog({
+      entityType: 'invoice',
+      entityId: created.id,
+      entityLabel: `${created.num} · ${created.company}`,
+      action: created.status === 'Paid' ? 'paid' : 'created',
+      summary: `Created invoice ${created.num} for ${created.company} (${created.amount}, ${created.status})`,
+    });
+    if (created.status === 'Paid') {
+      postErpSystemAlert(
+        `[ERP · Finance] Invoice ${created.num} (${created.company}) settled in full — ${created.amount}. Logged by ${currentUser.name}.`
+      );
+    }
     return created;
   };
 
   const updateInvoice = (id: string, patch: Partial<InvoiceRecord>) => {
+    const prev = invoices.find((inv) => inv.id === id);
     const updated = invoices.map((inv) => (inv.id === id ? { ...inv, ...patch } : inv));
     setInvoices(updated);
     saveToStorage('invoices', updated);
+    if (prev) {
+      const nextInv = { ...prev, ...patch };
+      const changes: AuditFieldChange[] = (['status', 'amount', 'paidAmount', 'due', 'company'] as const)
+        .filter((k) => patch[k] !== undefined && prev[k] !== patch[k])
+        .map((k) => ({ field: k, from: String(prev[k] ?? ''), to: String(patch[k] ?? '') }));
+      const becamePaid = prev.status !== 'Paid' && nextInv.status === 'Paid';
+      recordAuditLog({
+        entityType: 'invoice',
+        entityId: id,
+        entityLabel: `${nextInv.num} · ${nextInv.company}`,
+        action: becamePaid ? 'paid' : 'updated',
+        summary: becamePaid
+          ? `Marked invoice ${nextInv.num} (${nextInv.company}) as Paid (${nextInv.amount})`
+          : `Updated invoice ${nextInv.num} (${nextInv.company})`,
+        changes,
+      });
+      if (becamePaid) {
+        postErpSystemAlert(
+          `[ERP · Finance] Invoice ${nextInv.num} (${nextInv.company}) marked Paid — ${nextInv.amount} settled. Authorized by ${currentUser.name}.`
+        );
+      }
+    }
   };
 
   const deleteInvoice = (id: string) => {
+    const prev = invoices.find((inv) => inv.id === id);
     const updated = invoices.filter((inv) => inv.id !== id);
     setInvoices(updated);
     saveToStorage('invoices', updated);
+    if (prev) {
+      recordAuditLog({
+        entityType: 'invoice',
+        entityId: id,
+        entityLabel: `${prev.num} · ${prev.company}`,
+        action: 'deleted',
+        summary: `Deleted invoice ${prev.num} (${prev.company})`,
+      });
+    }
   };
 
   const addTeamMember = (member: {
@@ -1256,10 +1568,18 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     const updated = [...users, newMember];
     setUsers(updated);
     saveToStorage('users', updated);
+    recordAuditLog({
+      entityType: 'member',
+      entityId: newMember.id,
+      entityLabel: `${newMember.name} (${newMember.employeeId})`,
+      action: 'created',
+      summary: `Added team member ${newMember.name} as ${newMember.designation}`,
+    });
     return newMember;
   };
 
   const updateTeamMember = (userId: string, patch: Partial<UserProfile>) => {
+    const prev = users.find((u) => u.id === userId);
     const updated = users.map((u) =>
       u.id === userId
         ? {
@@ -1271,6 +1591,19 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     );
     setUsers(updated);
     saveToStorage('users', updated);
+    if (prev) {
+      const changes: AuditFieldChange[] = (['name', 'email', 'role', 'designation', 'department', 'supervisorId'] as const)
+        .filter((k) => patch[k] !== undefined && prev[k] !== patch[k])
+        .map((k) => ({ field: k, from: String(prev[k] ?? ''), to: String(patch[k] ?? '') }));
+      recordAuditLog({
+        entityType: 'member',
+        entityId: userId,
+        entityLabel: `${patch.name || prev.name} (${prev.employeeId})`,
+        action: 'updated',
+        summary: `Updated team member ${patch.name || prev.name}`,
+        changes,
+      });
+    }
     if (currentUser.id === userId) {
       const updatedCur = updated.find((u) => u.id === userId);
       if (updatedCur) {
@@ -1281,10 +1614,20 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteTeamMember = (userId: string) => {
+    const prev = users.find((u) => u.id === userId);
     const updated = users.filter((u) => u.id !== userId);
     if (updated.length === 0) return;
     setUsers(updated);
     saveToStorage('users', updated);
+    if (prev) {
+      recordAuditLog({
+        entityType: 'member',
+        entityId: userId,
+        entityLabel: `${prev.name} (${prev.employeeId})`,
+        action: 'deleted',
+        summary: `Removed team member ${prev.name} (${prev.employeeId})`,
+      });
+    }
     if (currentUser.id === userId) {
       setCurrentUser(updated[0]);
       saveToStorage('current_user', updated[0]);
@@ -1324,6 +1667,13 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     if (sub.objectiveId) {
       updateObjectiveStatus(sub.objectiveId, 'submitted');
     }
+    recordAuditLog({
+      entityType: 'submission',
+      entityId: newSub.id,
+      entityLabel: newSub.title,
+      action: 'submitted',
+      summary: `${newSub.submitterName} submitted deliverable "${newSub.title}"`,
+    });
     return newSub;
   };
 
@@ -1348,6 +1698,21 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     saveToStorage('submissions', updated);
     if (target?.objectiveId) {
       updateObjectiveStatus(target.objectiveId, status === 'approved' ? 'approved' : 'revision_needed');
+    }
+    if (target) {
+      recordAuditLog({
+        entityType: 'submission',
+        entityId: subId,
+        entityLabel: target.title,
+        action: status === 'approved' ? 'approved' : 'rejected',
+        summary: `${status === 'approved' ? 'Approved' : 'Requested revision on'} "${target.title}" (${target.submitterName})`,
+        changes: [{ field: 'status', from: target.status, to: status }],
+      });
+      if (status === 'approved') {
+        postErpSystemAlert(
+          `[ERP · Supervision] Deliverable Approved: "${target.title}" by ${target.submitterName}. Signed off by ${currentUser.name}.`
+        );
+      }
     }
   };
 
@@ -1408,6 +1773,11 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
         submitLeaveRequest,
         approveLeaveRequest,
         rejectLeaveRequest,
+        expenseRequests,
+        submitExpenseRequest,
+        approveExpenseRequest,
+        rejectExpenseRequest,
+        auditLogs,
         addLead,
         updateLead,
         updateLeadStatus,

@@ -2,7 +2,8 @@
 
 import React, { useState, useRef } from 'react';
 import { useErp } from '@/lib/store';
-import { Role, UserProfile } from '@/types';
+import { ExpenseRequest, Role, UserProfile } from '@/types';
+import { AuditLogPanel } from './AuditLogPanel';
 import {
   Users,
   UserPlus,
@@ -19,6 +20,9 @@ import {
   ShieldCheck,
   X,
   AlertCircle,
+  Calendar,
+  Receipt,
+  History,
 } from 'lucide-react';
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -58,6 +62,15 @@ export const TeamSupervisionView: React.FC = () => {
     reviewWorkSubmission,
     chatMessages,
     sendChatMessage,
+    leaveRequests,
+    submitLeaveRequest,
+    approveLeaveRequest,
+    rejectLeaveRequest,
+    expenseRequests,
+    submitExpenseRequest,
+    approveExpenseRequest,
+    rejectExpenseRequest,
+    auditLogs,
   } = useErp();
 
   const isSupervisor =
@@ -80,7 +93,7 @@ export const TeamSupervisionView: React.FC = () => {
     currentUser.role === 'marketing_exec' ||
     currentUser.role === 'marketer';
 
-  const [activeSubTab, setActiveSubTab] = useState<'workspace' | 'supervision'>(
+  const [activeSubTab, setActiveSubTab] = useState<'workspace' | 'supervision' | 'audit'>(
     isSupervisor ? 'supervision' : 'workspace'
   );
 
@@ -128,6 +141,17 @@ export const TeamSupervisionView: React.FC = () => {
   const [drTomorrow, setDrTomorrow] = useState('');
   const [drLeads, setDrLeads] = useState('5');
   const hasFiledToday = hasSubmittedDailyReport(currentUser.id);
+
+  // Staff Self-Service Leave / Expense Quick Request State
+  const [reqKind, setReqKind] = useState<'leave' | 'expense'>('leave');
+  const [leaveType, setLeaveType] = useState<'pto' | 'sick' | 'emergency'>('pto');
+  const [leaveStart, setLeaveStart] = useState('2026-12-16');
+  const [leaveEnd, setLeaveEnd] = useState('2026-12-16');
+  const [leaveReason, setLeaveReason] = useState('');
+  const [expCategory, setExpCategory] = useState<ExpenseRequest['category']>('travel');
+  const [expAmount, setExpAmount] = useState('');
+  const [expDate, setExpDate] = useState('2026-12-14');
+  const [expDesc, setExpDesc] = useState('');
 
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -350,6 +374,19 @@ export const TeamSupervisionView: React.FC = () => {
               >
                 Supervision &amp; Roster
               </button>
+              {isSupervisor && (
+                <button
+                  onClick={() => setActiveSubTab('audit')}
+                  className={`px-4 py-1.5 rounded-full transition cursor-pointer flex items-center gap-1.5 ${
+                    effectiveSubTab === 'audit'
+                      ? 'bg-[#0f172a] text-white font-bold shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <History className="w-3.5 h-3.5" />
+                  <span>Audit Log ({auditLogs.length})</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -588,6 +625,231 @@ export const TeamSupervisionView: React.FC = () => {
                   </button>
                 </div>
               </form>
+            </div>
+
+            {/* Self-Service Leave & Expense Quick Request */}
+            <div className="bg-white border border-slate-200/80 rounded-[32px] p-6 shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  {reqKind === 'leave' ? (
+                    <Calendar className="w-4 h-4 text-slate-900" />
+                  ) : (
+                    <Receipt className="w-4 h-4 text-slate-900" />
+                  )}
+                  <h2 className="font-extrabold text-base text-slate-900">
+                    Quick Leave &amp; Expense Request
+                  </h2>
+                </div>
+
+                <div className="flex items-center p-0.5 rounded-full bg-slate-100 border border-slate-200 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setReqKind('leave')}
+                    className={`px-3 py-1 rounded-full font-semibold transition cursor-pointer ${
+                      reqKind === 'leave' ? 'bg-[#0f172a] text-white shadow-sm' : 'text-slate-600'
+                    }`}
+                  >
+                    Leave
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReqKind('expense')}
+                    className={`px-3 py-1 rounded-full font-semibold transition cursor-pointer ${
+                      reqKind === 'expense' ? 'bg-[#0f172a] text-white shadow-sm' : 'text-slate-600'
+                    }`}
+                  >
+                    Expense
+                  </button>
+                </div>
+              </div>
+
+              {reqKind === 'leave' ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!leaveReason.trim()) return;
+                    submitLeaveRequest({
+                      leaveType,
+                      startDate: leaveStart,
+                      endDate: leaveEnd,
+                      reason: leaveReason.trim(),
+                    });
+                    setLeaveReason('');
+                    flashNotice('Leave request submitted for Romy & Akshay approval.');
+                  }}
+                  className="space-y-3 text-xs"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[11px] font-mono text-slate-500 block mb-1">Type</label>
+                      <select
+                        value={leaveType}
+                        onChange={(e) => setLeaveType(e.target.value as 'pto' | 'sick' | 'emergency')}
+                        className="w-full px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900"
+                      >
+                        <option value="pto">Planned PTO</option>
+                        <option value="sick">Sick Leave</option>
+                        <option value="emergency">Emergency</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-mono text-slate-500 block mb-1">Start Date</label>
+                      <input
+                        type="date"
+                        value={leaveStart}
+                        onChange={(e) => setLeaveStart(e.target.value)}
+                        className="w-full px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-mono text-slate-500 block mb-1">End Date</label>
+                      <input
+                        type="date"
+                        value={leaveEnd}
+                        onChange={(e) => setLeaveEnd(e.target.value)}
+                        className="w-full px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900"
+                      />
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={leaveReason}
+                    onChange={(e) => setLeaveReason(e.target.value)}
+                    placeholder="Reason for leave request..."
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900"
+                  />
+                  <div className="flex justify-end">
+                    <button type="submit" className="btn-black-pill text-xs font-bold cursor-pointer">
+                      Request Leave
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!expAmount.trim() || !expDesc.trim()) return;
+                    const formattedAmt = expAmount.trim().startsWith('₹') ? expAmount.trim() : `₹${expAmount.trim()}`;
+                    submitExpenseRequest({
+                      category: expCategory,
+                      amount: formattedAmt,
+                      date: expDate,
+                      description: expDesc.trim(),
+                    });
+                    setExpAmount('');
+                    setExpDesc('');
+                    flashNotice('Expense claim submitted for Romy & Akshay approval.');
+                  }}
+                  className="space-y-3 text-xs"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[11px] font-mono text-slate-500 block mb-1">Category</label>
+                      <select
+                        value={expCategory}
+                        onChange={(e) => setExpCategory(e.target.value as ExpenseRequest['category'])}
+                        className="w-full px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900"
+                      >
+                        <option value="travel">Travel &amp; Commute</option>
+                        <option value="software">Software / Tooling</option>
+                        <option value="client_meeting">Client Meeting</option>
+                        <option value="equipment">Equipment</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-mono text-slate-500 block mb-1">Amount (INR)</label>
+                      <input
+                        type="text"
+                        required
+                        value={expAmount}
+                        onChange={(e) => setExpAmount(e.target.value)}
+                        placeholder="e.g., ₹1,200"
+                        className="w-full px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-mono text-slate-500 block mb-1">Date</label>
+                      <input
+                        type="date"
+                        value={expDate}
+                        onChange={(e) => setExpDate(e.target.value)}
+                        className="w-full px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900"
+                      />
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={expDesc}
+                    onChange={(e) => setExpDesc(e.target.value)}
+                    placeholder="Expense description & receipt note..."
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900"
+                  />
+                  <div className="flex justify-end">
+                    <button type="submit" className="btn-black-pill text-xs font-bold cursor-pointer">
+                      Submit Expense Claim
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* My Submitted Leave & Expense Requests */}
+              {(leaveRequests.some((l) => l.userId === currentUser.id) ||
+                expenseRequests.some((ex) => ex.userId === currentUser.id)) && (
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <div className="text-[11px] font-mono text-slate-400 uppercase">My Recent Requests</div>
+                  {leaveRequests
+                    .filter((l) => l.userId === currentUser.id)
+                    .slice(0, 3)
+                    .map((l) => (
+                      <div key={l.id} className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs gap-2">
+                        <div>
+                          <span className="font-bold text-slate-900 uppercase">{l.leaveType} Leave</span>
+                          <span className="text-slate-500 ml-2">
+                            {l.startDate} → {l.endDate} · {l.reason}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${
+                            l.status === 'approved'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : l.status === 'rejected'
+                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                              : 'bg-amber-50 text-amber-700 border-amber-200'
+                          }`}
+                        >
+                          {l.status}
+                        </span>
+                      </div>
+                    ))}
+                  {expenseRequests
+                    .filter((ex) => ex.userId === currentUser.id)
+                    .slice(0, 3)
+                    .map((ex) => (
+                      <div key={ex.id} className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs gap-2">
+                        <div>
+                          <span className="font-bold text-slate-900">{ex.amount}</span>
+                          <span className="text-slate-500 ml-2">
+                            {ex.category.replace('_', ' ')} · {ex.description}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${
+                            ex.status === 'approved'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : ex.status === 'rejected'
+                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                              : 'bg-amber-50 text-amber-700 border-amber-200'
+                          }`}
+                        >
+                          {ex.status}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -886,7 +1148,135 @@ export const TeamSupervisionView: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* 3. Leave & Expense Approvals (Romy & Akshay) */}
+          <div className="bg-white border border-slate-200/80 rounded-[32px] p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <Receipt className="w-4 h-4 text-slate-900" />
+                <h3 className="font-extrabold text-base text-slate-900">
+                  Staff Leave &amp; Expense Approvals ({leaveRequests.length + expenseRequests.length})
+                </h3>
+              </div>
+              <span className="text-[11px] font-mono text-slate-500">
+                Romy &amp; Akshay Authorization
+              </span>
+            </div>
+
+            {leaveRequests.length === 0 && expenseRequests.length === 0 ? (
+              <div className="text-xs text-slate-400 py-4 text-center">
+                No leave or expense requests submitted yet.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {leaveRequests.map((l) => (
+                  <div key={l.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-xs text-slate-900">
+                          {l.userName} · <span className="uppercase">{l.leaveType} Leave</span>
+                        </div>
+                        <div className="text-[11px] font-mono text-slate-500">
+                          {l.startDate} to {l.endDate}
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border ${
+                          l.status === 'approved'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : l.status === 'rejected'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}
+                      >
+                        {l.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600">{l.reason}</p>
+                    {isSupervisor && l.status === 'pending' && (
+                      <div className="flex items-center gap-2 pt-2 border-t border-slate-200/60">
+                        <button
+                          onClick={() => {
+                            approveLeaveRequest(l.id);
+                            flashNotice(`Approved leave for ${l.userName}.`);
+                          }}
+                          className="px-3.5 py-1.5 rounded-full bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          onClick={() => {
+                            rejectLeaveRequest(l.id);
+                            flashNotice(`Declined leave for ${l.userName}.`);
+                          }}
+                          className="px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+
+                {expenseRequests.map((ex) => (
+                  <div key={ex.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-xs text-slate-900">
+                          {ex.userName} · {ex.amount}
+                        </div>
+                        <div className="text-[11px] font-mono text-slate-500">
+                          {ex.category.replace('_', ' ')} · {ex.date}
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border ${
+                          ex.status === 'approved'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : ex.status === 'rejected'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}
+                      >
+                        {ex.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600">{ex.description}</p>
+                    {isSupervisor && ex.status === 'pending' && (
+                      <div className="flex items-center gap-2 pt-2 border-t border-slate-200/60">
+                        <button
+                          onClick={() => {
+                            approveExpenseRequest(ex.id);
+                            flashNotice(`Approved expense (${ex.amount}) for ${ex.userName}.`);
+                          }}
+                          className="px-3.5 py-1.5 rounded-full bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          onClick={() => {
+                            rejectExpenseRequest(ex.id);
+                            flashNotice(`Declined expense (${ex.amount}) for ${ex.userName}.`);
+                          }}
+                          className="px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
+      )}
+
+      {/* =====================================================================
+          MODE C: FIELD & ACTION AUDIT TRAIL (ROMY & AKSHAY ONLY)
+         ===================================================================== */}
+      {effectiveSubTab === 'audit' && !isRestrictedStaff && isSupervisor && (
+        <AuditLogPanel />
       )}
 
       {/* Add / Edit Member Modal */}

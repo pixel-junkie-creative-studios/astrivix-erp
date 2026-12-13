@@ -14,6 +14,7 @@ import { SalesScheduleView } from '@/components/ui/SalesScheduleView';
 import { CodeXRFinanceView } from '@/components/ui/CodeXRFinanceView';
 import { SalesGrowthView } from '@/components/ui/SalesGrowthView';
 import { TeamSupervisionView } from '@/components/ui/TeamSupervisionView';
+import { AuditLogPanel } from '@/components/ui/AuditLogPanel';
 import { CollaborationFloor } from '@/components/CollaborationFloor';
 import { AstrixxMarketerModule } from '@/components/AstrixxMarketerModule';
 import { DirectMemoSystem } from '@/components/DirectMemoSystem';
@@ -91,6 +92,8 @@ export default function Home() {
               <SalesGrowthView />
             ) : activeTab === 'supervision' || activeTab === 'interns' ? (
               <TeamSupervisionView />
+            ) : activeTab === 'audit' ? (
+              <AuditLogPanel />
             ) : activeTab === 'chat' || activeTab === 'floor' ? (
               <div className="bg-white p-4 sm:p-6 rounded-[28px] border border-slate-200/80 shadow-[0_4px_20px_rgba(15,23,42,0.03)]">
                 <CollaborationFloor onOpenMemo={() => setActiveTab('memo')} />

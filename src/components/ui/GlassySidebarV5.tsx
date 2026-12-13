@@ -30,6 +30,7 @@ import {
   FolderKanban,
   CreditCard,
   Presentation,
+  History,
 } from 'lucide-react';
 
 interface GlassySidebarV5Props {
@@ -43,7 +44,7 @@ export const GlassySidebarV5: React.FC<GlassySidebarV5Props> = ({
   setActiveView,
   onOpenCredentials,
 }) => {
-  const { currentUser, isCoFounder, leads, dailyDrops, users, switchUser, logout } = useErp();
+  const { currentUser, isCoFounder, leads, dailyDrops, users, auditLogs, switchUser, logout } = useErp();
   const [isExpanded, setIsExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showUserDropdown, setShowUserDropdown] = useState(false);
@@ -73,6 +74,7 @@ export const GlassySidebarV5: React.FC<GlassySidebarV5Props> = ({
     if (id === 'astrixx') return activeView === 'astrixx' || activeView === 'content-lab' || activeView === 'jithin-marketing';
     if (id === 'announcements') return activeView === 'announcements';
     if (id === 'supervision') return activeView === 'supervision' || activeView === 'interns';
+    if (id === 'audit') return activeView === 'audit';
     return activeView === id;
   };
 
@@ -142,6 +144,18 @@ export const GlassySidebarV5: React.FC<GlassySidebarV5Props> = ({
       dot: pendingReportsCount > 0,
       dotColor: 'bg-amber-500',
     },
+    ...(isFounder && !isRestrictedStaff
+      ? [
+          {
+            id: 'audit',
+            label: 'Audit Log',
+            icon: History,
+            badge: auditLogs.length > 0 ? auditLogs.length : null,
+            badgeColor: 'bg-slate-100 text-slate-800 border border-slate-200',
+            dot: false,
+          },
+        ]
+      : []),
   ];
 
   const clientSprints = [

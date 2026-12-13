@@ -39,8 +39,22 @@ async def main():
         assert "Co-Founder" not in staff_text
         await page.screenshot(path=r"C:\Users\romyr\.gemini\antigravity\brain\f6d45d6d-b3e4-4789-a6f7-13bcd321a62d\live_daily_report_notif.png")
 
+        # 4. Verify AST-002 (Anandhu) Clock In -> Clock Out -> Submit Deliverable (no timer race)
+        await page.locator("button:has-text('Switch / Log In')").first.click()
+        await page.wait_for_timeout(200)
+        await page.fill("input[placeholder*='Employee ID']", "AST-002")
+        await page.fill("input[placeholder*='Password']", "astrivix@ast002")
+        await page.click("button:has-text('Sign In to Workspace')")
+        await page.wait_for_timeout(300)
+        await page.locator("button:has-text('Clock In')").first.click()
+        await page.locator("button:has-text('Clock Out')").first.click()
+        await page.fill("input[placeholder*='Deliverable title']", "Anandhu E2E Test Deliverable")
+        await page.click("button:has-text('Submit to Supervisor')")
+        await page.wait_for_timeout(300)
+        assert "Deliverable submitted for Romy & Akshay review." in await page.inner_text("body")
+
         await b.close()
-        print("[OK] Live Simplified ERP + Balance Pending + Daily Report Notification PASSED!")
+        print("[OK] Live Simplified ERP + Balance Pending + Daily Report Notification + AST-002 Race Fix PASSED!")
 
 if __name__ == "__main__":
     asyncio.run(main())

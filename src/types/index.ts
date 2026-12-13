@@ -294,3 +294,57 @@ export interface InvoiceRecord {
   role: string;
   items: InvoiceLineItem[];
 }
+
+export type AuditEntityType =
+  | 'invoice'
+  | 'customer'
+  | 'deal'
+  | 'member'
+  | 'submission'
+  | 'clock'
+  | 'leave_expense';
+
+export type AuditActionType =
+  | 'created'
+  | 'updated'
+  | 'deleted'
+  | 'approved'
+  | 'rejected'
+  | 'paid'
+  | 'submitted'
+  | 'clock_in'
+  | 'clock_out';
+
+export interface AuditFieldChange {
+  field: string;
+  from?: string;
+  to?: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  actorId: string;
+  actorName: string;
+  actorRole: Role;
+  entityType: AuditEntityType;
+  entityId: string;
+  entityLabel: string;
+  action: AuditActionType;
+  summary: string;
+  changes?: AuditFieldChange[];
+}
+
+export interface ExpenseRequest {
+  id: string;
+  userId: string;
+  userName: string;
+  role: Role;
+  category: 'travel' | 'software' | 'client_meeting' | 'equipment' | 'other';
+  amount: string;
+  date: string;
+  description: string;
+  status: 'pending' | 'approved' | 'rejected';
+  requestedAt: string;
+  approvedBy?: string;
+}
