@@ -133,7 +133,7 @@ export const CodeXRFinanceView: React.FC = () => {
 
         <button onClick={openCreate} className="btn-black-pill flex items-center gap-2 text-xs cursor-pointer shadow-md self-start sm:self-auto">
           <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-          <span>+ Create Invoice</span>
+          <span>Create Invoice</span>
         </button>
       </div>
 

@@ -164,36 +164,27 @@ export const ReportReminderPill: React.FC<ReportReminderPillProps> = ({
             </button>
           )}
 
-          {/* Founder Test Mode Toggle */}
-          <button
-            onClick={() => setForceAfter4pm((prev) => !prev)}
-            title="Toggle simulated 4:00 PM red alert"
-            className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-black/40 text-zinc-400 hover:text-white border border-white/10"
-          >
-            {forceAfter4pm ? 'Reset Time' : 'Test 4PM'}
-          </button>
         </div>
       </div>
 
-      {/* Quick In-Pill Daily Report Modal */}
       {isSubmitModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
-          <div className="relative w-full max-w-xl bg-[#11121c] border border-white/10 rounded-2xl shadow-2xl p-6 text-white">
-            <div className="flex items-center justify-between pb-4 border-b border-white/10">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+          <div className="relative w-full max-w-xl bg-white border border-slate-200 rounded-[28px] shadow-2xl p-6 text-slate-900">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${isPast4pm ? 'bg-rose-500/20 text-rose-400' : 'bg-slate-100 text-slate-800'}`}>
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${isPast4pm ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-800'}`}>
                   <FileText className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-base">Standard Daily Work Report</h3>
-                  <p className="text-xs text-zinc-400">
+                  <h3 className="font-extrabold text-base text-slate-900">Standard Daily Work Report</h3>
+                  <p className="text-xs text-slate-500">
                     Common Daily Report Format → Head of Growth (Akshay Kamal) • Shift 9:30 AM – 4:00 PM
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsSubmitModalOpen(false)}
-                className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10"
+                className="p-1.5 rounded-full text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -201,20 +192,20 @@ export const ReportReminderPill: React.FC<ReportReminderPillProps> = ({
 
             {submittedNotice ? (
               <div className="py-12 flex flex-col items-center justify-center text-center">
-                <CheckCircle2 className="w-12 h-12 text-emerald-400 animate-bounce mb-3" />
-                <h4 className="text-lg font-semibold text-emerald-300">Daily Report Submitted Successfully</h4>
-                <p className="text-xs text-zinc-400 mt-1">Clock-out clearance unlocked for today.</p>
+                <CheckCircle2 className="w-12 h-12 text-emerald-600 mb-3" />
+                <h4 className="text-lg font-extrabold text-emerald-700">Daily Report Submitted Successfully</h4>
+                <p className="text-xs text-slate-500 mt-1">Sent to Head of Growth. Clock-out clearance unlocked.</p>
               </div>
             ) : (
               <form onSubmit={handleQuickSubmit} className="mt-4 space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-zinc-400 font-mono">
-                    Logged by: <strong className="text-white">{currentUser.name}</strong> ({currentUser.designation})
+                  <span className="text-xs text-slate-500 font-mono">
+                    Logged by: <strong className="text-slate-900">{currentUser.name}</strong>
                   </span>
                   <button
                     type="button"
                     onClick={handleAutoFill}
-                    className="text-xs text-slate-800 hover:text-black flex items-center gap-1 font-medium"
+                    className="text-xs text-slate-700 hover:text-black flex items-center gap-1 font-semibold cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     Load Role Template
@@ -222,8 +213,8 @@ export const ReportReminderPill: React.FC<ReportReminderPillProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">
-                    1. Key Deliverables & Wins Completed Today *
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    1. Key Deliverables &amp; Wins Completed Today *
                   </label>
                   <textarea
                     rows={2}
@@ -231,12 +222,12 @@ export const ReportReminderPill: React.FC<ReportReminderPillProps> = ({
                     value={wins}
                     onChange={(e) => setWins(e.target.value)}
                     placeholder="e.g. Conducted 3 client walkthroughs, optimized ad spend, finalized contract..."
-                    className="w-full text-xs px-3 py-2 bg-black/40 border border-white/10 rounded-lg focus:outline-none focus:border-slate-400 text-white placeholder:text-zinc-600"
+                    className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-slate-400 text-slate-900 placeholder:text-slate-400"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     2. Blockers or Escalations (if any)
                   </label>
                   <input
@@ -244,12 +235,12 @@ export const ReportReminderPill: React.FC<ReportReminderPillProps> = ({
                     value={blockers}
                     onChange={(e) => setBlockers(e.target.value)}
                     placeholder="None, or specify pending asset / client sign-off"
-                    className="w-full text-xs px-3 py-2 bg-black/40 border border-white/10 rounded-lg focus:outline-none focus:border-slate-400 text-white placeholder:text-zinc-600"
+                    className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-slate-400 text-slate-900 placeholder:text-slate-400"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     3. Action Items Planned for Tomorrow
                   </label>
                   <input
@@ -257,20 +248,20 @@ export const ReportReminderPill: React.FC<ReportReminderPillProps> = ({
                     value={planTomorrow}
                     onChange={(e) => setPlanTomorrow(e.target.value)}
                     placeholder="e.g. Follow up on 5 warm outbound proposals; conduct onboarding call"
-                    className="w-full text-xs px-3 py-2 bg-black/40 border border-white/10 rounded-lg focus:outline-none focus:border-slate-400 text-white placeholder:text-zinc-600"
+                    className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-slate-400 text-slate-900 placeholder:text-slate-400"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     4. Daily Performance Metrics / Numbers
                   </label>
                   <input
                     type="text"
                     value={metrics}
                     onChange={(e) => setMetrics(e.target.value)}
-                    placeholder="e.g. 24 Leads Generated | 4.6x ROAS | 3 Enterprise Demos"
-                    className="w-full text-xs px-3 py-2 bg-black/40 border border-white/10 rounded-lg focus:outline-none focus:border-slate-400 text-white placeholder:text-zinc-600"
+                    placeholder="e.g. 24 Leads Generated | 3 Client Calls"
+                    className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-slate-400 text-slate-900 placeholder:text-slate-400"
                   />
                 </div>
 
@@ -278,16 +269,16 @@ export const ReportReminderPill: React.FC<ReportReminderPillProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsSubmitModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium rounded-lg text-zinc-400 hover:text-white hover:bg-white/5"
+                    className="px-4 py-2 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 text-xs font-semibold rounded-lg bg-[#0f172a] hover:bg-slate-800 text-white flex items-center gap-1.5 shadow-md"
+                    className="btn-black-pill text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    Submit & Authorize Clock-Out
+                    Send to Head of Growth
                   </button>
                 </div>
               </form>

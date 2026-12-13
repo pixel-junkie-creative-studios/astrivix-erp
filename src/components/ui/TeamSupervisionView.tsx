@@ -674,7 +674,7 @@ export const TeamSupervisionView: React.FC = () => {
                   className="btn-black-pill flex items-center gap-1.5 text-xs cursor-pointer self-start sm:self-auto"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
-                  <span>+ Add Team Member</span>
+                  <span>Add Team Member</span>
                 </button>
               )}
             </div>

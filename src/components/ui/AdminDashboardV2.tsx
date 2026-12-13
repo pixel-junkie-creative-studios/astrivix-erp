@@ -149,16 +149,16 @@ export const AdminDashboardV2: React.FC<AdminDashboardV2Props> = ({
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-extrabold text-white tracking-tight">
+              <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
                 Daily Operations &amp; Marketing Reports
               </h2>
-              <p className="text-xs text-zinc-400 font-sans mt-0.5">
-                Mandatory 4:00 PM submission for Jithin · Review &amp; Approval by Romy &amp; Akshay
+              <p className="text-xs text-slate-500 font-sans mt-0.5">
+                Common Daily Report Format → Head of Growth (Akshay Kamal) &amp; Head of Operations (Romy Roy)
               </p>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-mono text-slate-800 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 font-bold">
-                Daily Shift SLA: 10:00 AM – 4:30 PM
+                Daily Shift SLA: 09:30 AM – 04:00 PM
               </span>
             </div>
           </div>

@@ -444,11 +444,11 @@ export const GlassySidebarV5: React.FC<GlassySidebarV5Props> = ({
                 } bottom-14 z-[100] bg-white border border-slate-200 p-2.5 rounded-2xl shadow-[0_20px_50px_rgba(15,23,42,0.18)] space-y-1.5`}
               >
                 <div className="px-2 py-1 text-[10px] font-mono text-slate-400 uppercase font-bold tracking-wider flex items-center justify-between border-b border-slate-100 pb-1.5">
-                  <span>Switch Active Persona</span>
+                  <span>{isRestrictedStaff ? 'Active Session' : 'Switch Active Persona'}</span>
                   <span className="text-[9px] text-slate-700 font-semibold">Astrixx Core</span>
                 </div>
 
-                {users.map((u) => {
+                {!isRestrictedStaff && users.map((u) => {
                   const isActive = u.id === currentUser.id;
                   return (
                     <button

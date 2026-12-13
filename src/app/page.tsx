@@ -130,7 +130,9 @@ export default function Home() {
         onClose={() => setIsTeamInviteModalOpen(false)}
       />
 
-      <ReportReminderPill onOpenReportTab={() => setActiveTab('reports')} />
+      {!isRestrictedStaff && activeTab !== 'supervision' && activeTab !== 'interns' && (
+        <ReportReminderPill onOpenReportTab={() => setActiveTab('reports')} />
+      )}
     </div>
   );
 }

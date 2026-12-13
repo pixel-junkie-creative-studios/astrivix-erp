@@ -89,7 +89,7 @@ export const SolvikTopBar: React.FC<SolvikTopBarProps> = ({
         
         <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs text-slate-700 shadow-sm font-medium">
           <Calendar className="w-3.5 h-3.5 text-slate-400" />
-          <span>Nov 7, 2026</span>
+          <span>{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
         </div>
 
         
@@ -181,11 +181,11 @@ export const SolvikTopBar: React.FC<SolvikTopBarProps> = ({
                 className="absolute right-0 top-12 w-64 bg-white border border-slate-200 p-2.5 rounded-2xl shadow-[0_20px_50px_rgba(15,23,42,0.18)] z-[100] space-y-1.5 text-left"
               >
                 <div className="px-2 py-1 text-[10px] font-mono text-slate-400 uppercase font-bold tracking-wider flex items-center justify-between border-b border-slate-100 pb-1.5">
-                  <span>Switch Team Persona</span>
+                  <span>{isRestrictedStaff ? 'Active Session' : 'Switch Team Persona'}</span>
                   <span className="text-[9px] text-slate-700 font-semibold">Astrixx ERP</span>
                 </div>
 
-                {users.map((u) => {
+                {!isRestrictedStaff && users.map((u) => {
                   const isActive = u.id === currentUser.id;
                   return (
                     <button

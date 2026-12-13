@@ -126,7 +126,7 @@ export const SalesCustomersView: React.FC = () => {
 
         <button onClick={openAdd} className="btn-black-pill flex items-center gap-1.5 text-xs cursor-pointer self-start sm:self-auto">
           <Plus className="w-3.5 h-3.5" />
-          <span>+ New Customer</span>
+          <span>New Customer</span>
         </button>
       </div>
 

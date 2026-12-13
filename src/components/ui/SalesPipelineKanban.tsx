@@ -109,7 +109,7 @@ export const SalesPipelineKanban: React.FC<SalesPipelineKanbanProps> = () => {
 
         <button onClick={openAdd} className="btn-black-pill flex items-center gap-1.5 text-xs font-bold cursor-pointer self-start sm:self-auto">
           <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-          <span>+ New Deal / Client</span>
+          <span>New Deal / Client</span>
         </button>
       </div>
 

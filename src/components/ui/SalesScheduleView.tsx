@@ -145,9 +145,14 @@ export const SalesScheduleView: React.FC = () => {
                     <span className="font-mono text-xs font-bold text-slate-700 bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-sm">
                       {call.time}
                     </span>
-                    <button className="px-3.5 py-1.5 rounded-full bg-[#0f172a] hover:bg-slate-800 transition text-xs font-bold text-white shadow-sm cursor-pointer">
+                    <a
+                      href="https://meet.google.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3.5 py-1.5 rounded-full bg-[#0f172a] hover:bg-slate-800 transition text-xs font-bold text-white shadow-sm cursor-pointer"
+                    >
                       Join Room
-                    </button>
+                    </a>
                   </div>
                 </div>
               ))}
