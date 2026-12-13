@@ -1,0 +1,92 @@
+[
+  {
+    "id": "lead-1793593410-0",
+    "companyName": "Apex HealthTech Global",
+    "category": "Digital Health SaaS",
+    "city": "Dubai / Bangalore",
+    "website": "https://apexhealth.ae",
+    "phone": "+971 4 312 8890",
+    "rating": 4.1,
+    "reviewsCount": 164,
+    "detectedFriction": "Checkout process keeps timing out on iOS Safari.",
+    "technicalAudit": {
+      "loadTimeSec": 4.6,
+      "sslValid": true,
+      "missingHeaders": [
+        "Content-Security-Policy",
+        "Strict-Transport-Security"
+      ],
+      "bounceRiskPercent": 42,
+      "score": 55
+    },
+    "hiringSignal": "Lead Full-Stack Engineer (\u20b924,00,000 / yr)",
+    "decisionMaker": "Tariq Al-Mansoor (Chief Executive Officer)",
+    "dealScore": 85,
+    "recommendedRetainerTier": "Tier 3: Executive Partner (\u20b918L/mo)",
+    "pitches": {
+      "emailSubject": "Technical delivery and user retention at Apex HealthTech Global",
+      "emailBody": "Hi Tariq,\n\nNoticed Apex HealthTech Global is currently dealing with checkout process keeps timing out on ios safari., while your mobile speed is 4.6s, leaking an estimated 42% of visitors.\n\nInstead of spending Lead Full-Stack Engineer (\u20b924,00,000 / yr) with 3 months of recruiting friction, Astrivix Corp steps in on a flexible executive retainer. We resolve these exact bottlenecks in 14 days on our edge infrastructure.\n\nOpen to a 5-minute architecture walk?\n\nBest,\nAkshay Kamal\nHead of Business Development, Astrivix Corp",
+      "whatsappMessage": "Hi Tariq, saw Apex HealthTech Global's checkout friction and mobile latency. We engineered an edge fix at Astrivix Corp that solves this in 14 days without hiring delays. Quick 5-min preview? - Akshay, Astrivix Corp"
+    }
+  },
+  {
+    "id": "lead-1793593417-1",
+    "companyName": "Zephyr Logistics & Supply",
+    "category": "Freight & Fleet Operations",
+    "city": "Bangalore",
+    "website": "https://zephyrfreight.in",
+    "phone": "+91 80 4455 6677",
+    "rating": 3.9,
+    "reviewsCount": 88,
+    "detectedFriction": "Tracking map takes over 10 seconds to load on mobile.",
+    "technicalAudit": {
+      "loadTimeSec": 4.6,
+      "sslValid": true,
+      "missingHeaders": [
+        "Content-Security-Policy",
+        "Strict-Transport-Security"
+      ],
+      "bounceRiskPercent": 42,
+      "score": 55
+    },
+    "hiringSignal": "Senior React / Node.js Developer (\u20b918,00,000 / yr)",
+    "decisionMaker": "Kavita Menon (Head of Operations & Logistics)",
+    "dealScore": 85,
+    "recommendedRetainerTier": "Tier 2: Scale Retainer (\u20b98.5L/mo)",
+    "pitches": {
+      "emailSubject": "Technical delivery and user retention at Zephyr Logistics & Supply",
+      "emailBody": "Hi Kavita,\n\nNoticed Zephyr Logistics & Supply is currently dealing with tracking map takes over 10 seconds to load on mobile., while your mobile speed is 4.6s, leaking an estimated 42% of visitors.\n\nInstead of spending Senior React / Node.js Developer (\u20b918,00,000 / yr) with 3 months of recruiting friction, Astrivix Corp steps in on a flexible executive retainer. We resolve these exact bottlenecks in 14 days on our edge infrastructure.\n\nOpen to a 5-minute architecture walk?\n\nBest,\nAkshay Kamal\nHead of Business Development, Astrivix Corp",
+      "whatsappMessage": "Hi Kavita, saw Zephyr Logistics & Supply's checkout friction and mobile latency. We engineered an edge fix at Astrivix Corp that solves this in 14 days without hiring delays. Quick 5-min preview? - Akshay, Astrivix Corp"
+    }
+  },
+  {
+    "id": "lead-1793593424-2",
+    "companyName": "Starlight Bio Therapeutics",
+    "category": "Bioinformatics & Research",
+    "city": "Bangalore / Singapore",
+    "website": "https://starlightbio.io",
+    "phone": "+65 6789 0123",
+    "rating": 4.8,
+    "reviewsCount": 42,
+    "detectedFriction": "Slow report export speed when compiling gene sequencings.",
+    "technicalAudit": {
+      "loadTimeSec": 4.6,
+      "sslValid": true,
+      "missingHeaders": [
+        "Content-Security-Policy",
+        "Strict-Transport-Security"
+      ],
+      "bounceRiskPercent": 42,
+      "score": 55
+    },
+    "hiringSignal": "Contract Engineering Team (\u20b935,00,000 Project Budget)",
+    "decisionMaker": "Dr. Arthur Vance (VP of Technology)",
+    "dealScore": 85,
+    "recommendedRetainerTier": "Tier 3: Executive Partner (\u20b918L/mo)",
+    "pitches": {
+      "emailSubject": "Technical delivery and user retention at Starlight Bio Therapeutics",
+      "emailBody": "Hi Dr.,\n\nNoticed Starlight Bio Therapeutics is currently dealing with slow report export speed when compiling gene sequencings., while your mobile speed is 4.6s, leaking an estimated 42% of visitors.\n\nInstead of spending Contract Engineering Team (\u20b935,00,000 Project Budget) with 3 months of recruiting friction, Astrivix Corp steps in on a flexible executive retainer. We resolve these exact bottlenecks in 14 days on our edge infrastructure.\n\nOpen to a 5-minute architecture walk?\n\nBest,\nAkshay Kamal\nHead of Business Development, Astrivix Corp",
+      "whatsappMessage": "Hi Dr., saw Starlight Bio Therapeutics's checkout friction and mobile latency. We engineered an edge fix at Astrivix Corp that solves this in 14 days without hiring delays. Quick 5-min preview? - Akshay, Astrivix Corp"
+    }
+  }
+]
