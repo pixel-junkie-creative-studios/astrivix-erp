@@ -1400,12 +1400,55 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const normalizeClientKey = (val?: string) => (val || '').trim().toLowerCase();
+
+  const parseCurrencyNumber = (val?: string) => {
+    if (!val) return 0;
+    const n = Number(val.replace(/[^\d.]/g, ''));
+    return Number.isFinite(n) ? n : 0;
+  };
+
+  const formatCurrencyInr = (num: number) => `₹${Math.max(0, num).toLocaleString('en-IN')}`;
+
   const updateLead = (leadId: string, patch: Partial<ClientHunterLead>) => {
     const prev = leads.find((l) => l.id === leadId);
     const updated = leads.map((l) => (l.id === leadId ? { ...l, ...patch, lastActivity: 'Updated today' } : l));
     setLeads(updated);
     saveToStorage('leads', updated);
     if (prev) {
+      const prevKey = normalizeClientKey(prev.companyName);
+      if (prevKey && (patch.companyName !== undefined || patch.decisionMaker !== undefined || patch.estimatedBudget !== undefined || patch.detectedFriction !== undefined)) {
+        const nextCustomers = customers.map((c) => {
+          if (normalizeClientKey(c.company) !== prevKey && normalizeClientKey(c.name) !== prevKey) return c;
+          return {
+            ...c,
+            ...(patch.companyName ? { company: patch.companyName, name: patch.companyName } : {}),
+            ...(patch.decisionMaker ? { contactPerson: patch.decisionMaker } : {}),
+            ...(patch.estimatedBudget ? { openPipeline: patch.estimatedBudget } : {}),
+            ...(patch.detectedFriction ? { workScope: patch.detectedFriction } : {}),
+          };
+        });
+        setCustomers(nextCustomers);
+        saveToStorage('customers', nextCustomers);
+
+        const nextInvoices = invoices.map((inv) => {
+          if (normalizeClientKey(inv.company) !== prevKey) return inv;
+          const nextAmount = patch.estimatedBudget ?? inv.amount;
+          const totalNum = parseCurrencyNumber(nextAmount);
+          const paidNum = inv.status === 'Paid' ? totalNum : Math.min(totalNum, parseCurrencyNumber(inv.paidAmount));
+          return {
+            ...inv,
+            ...(patch.companyName ? { company: patch.companyName } : {}),
+            ...(patch.decisionMaker ? { client: patch.decisionMaker } : {}),
+            amount: nextAmount,
+            paidAmount: formatCurrencyInr(paidNum),
+            items: inv.items.length === 1 ? [{ ...inv.items[0], amount: nextAmount }] : inv.items,
+          };
+        });
+        setInvoices(nextInvoices);
+        saveToStorage('invoices', nextInvoices);
+      }
+
       const changes: AuditFieldChange[] = (Object.keys(patch) as (keyof ClientHunterLead)[])
         .filter((k) => prev[k] !== patch[k])
         .map((k) => ({ field: String(k), from: String(prev[k] ?? ''), to: String(patch[k] ?? '') }));
@@ -1425,12 +1468,57 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     const updated = [created, ...customers];
     setCustomers(updated);
     saveToStorage('customers', updated);
+
+    const clientKey = normalizeClientKey(created.company || created.name);
+    const hasDeal = leads.some((l) => normalizeClientKey(l.companyName) === clientKey);
+    if (!hasDeal && clientKey) {
+      const linkedDeal: ClientHunterLead = {
+        id: `lead-${Date.now()}`,
+        companyName: created.company || created.name,
+        decisionMaker: created.contactPerson,
+        estimatedBudget: created.openPipeline || '₹0',
+        signalSource: 'Customer Directory',
+        detectedFriction: created.workScope || 'Retainer & Marketing',
+        outboundStatus: 'Deal Active',
+        crmStage: 'won',
+        lastActivity: 'Synced from Customer Directory',
+      };
+      const nextLeads = [linkedDeal, ...leads];
+      setLeads(nextLeads);
+      saveToStorage('leads', nextLeads);
+    }
+
+    const hasInvoice = invoices.some((inv) => normalizeClientKey(inv.company) === clientKey);
+    if (!hasInvoice && clientKey) {
+      const nextNum = `# AST-INV-${String(invoices.length + 1).padStart(3, '0')}`;
+      const linkedInvoice: InvoiceRecord = {
+        id: `inv-${Date.now()}`,
+        num: nextNum,
+        due: `${created.joinedMonth || 'Current'} Billing`,
+        status: 'Active Review',
+        amount: created.openPipeline || '₹0',
+        paidAmount: '₹0',
+        company: created.company || created.name,
+        client: created.contactPerson,
+        role: created.role || 'Retainer',
+        items: [
+          {
+            desc: created.workScope || 'Monthly Marketing & Lead Gen Retainer',
+            amount: created.openPipeline || '₹0',
+          },
+        ],
+      };
+      const nextInvoices = [linkedInvoice, ...invoices];
+      setInvoices(nextInvoices);
+      saveToStorage('invoices', nextInvoices);
+    }
+
     recordAuditLog({
       entityType: 'customer',
       entityId: created.id,
       entityLabel: created.company || created.name,
       action: 'created',
-      summary: `Created customer ${created.company || created.name} (${created.tier})`,
+      summary: `Created customer ${created.company || created.name} (${created.tier}) — synced to Pipeline & Invoices`,
     });
     return created;
   };
@@ -1441,6 +1529,65 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     setCustomers(updated);
     saveToStorage('customers', updated);
     if (prev) {
+      const nextCust = { ...prev, ...patch };
+      const prevKeys = new Set(
+        [normalizeClientKey(prev.company), normalizeClientKey(prev.name)].filter(Boolean)
+      );
+
+      if (prevKeys.size > 0) {
+        const nextLeads = leads.map((l) => {
+          if (!prevKeys.has(normalizeClientKey(l.companyName))) return l;
+          return {
+            ...l,
+            companyName: nextCust.company || nextCust.name,
+            decisionMaker: nextCust.contactPerson || l.decisionMaker,
+            estimatedBudget: nextCust.openPipeline || l.estimatedBudget,
+            detectedFriction: nextCust.workScope || l.detectedFriction,
+            lastActivity: 'Synced from Customer Directory',
+          };
+        });
+        setLeads(nextLeads);
+        saveToStorage('leads', nextLeads);
+
+        const nextInvoices = invoices.map((inv) => {
+          if (!prevKeys.has(normalizeClientKey(inv.company))) return inv;
+          const nextAmount = patch.openPipeline !== undefined ? nextCust.openPipeline : inv.amount;
+          const totalNum = parseCurrencyNumber(nextAmount);
+          const paidNum =
+            inv.status === 'Paid'
+              ? totalNum
+              : Math.min(totalNum, parseCurrencyNumber(inv.paidAmount));
+          const nextStatus: InvoiceRecord['status'] =
+            paidNum >= totalNum && totalNum > 0
+              ? 'Paid'
+              : paidNum > 0
+              ? 'Partial'
+              : inv.status === 'Paid'
+              ? 'Active Review'
+              : inv.status;
+          return {
+            ...inv,
+            company: nextCust.company || nextCust.name,
+            client: nextCust.contactPerson || inv.client,
+            role: nextCust.role || inv.role,
+            amount: nextAmount,
+            paidAmount: formatCurrencyInr(paidNum),
+            status: nextStatus,
+            items:
+              inv.items.length === 1
+                ? [
+                    {
+                      desc: patch.workScope ? nextCust.workScope : inv.items[0].desc,
+                      amount: nextAmount,
+                    },
+                  ]
+                : inv.items,
+          };
+        });
+        setInvoices(nextInvoices);
+        saveToStorage('invoices', nextInvoices);
+      }
+
       const changes: AuditFieldChange[] = (Object.keys(patch) as (keyof CustomerRecord)[])
         .filter((k) => prev[k] !== patch[k])
         .map((k) => ({ field: String(k), from: String(prev[k] ?? ''), to: String(patch[k] ?? '') }));
@@ -1449,7 +1596,7 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
         entityId: id,
         entityLabel: patch.company || prev.company || prev.name,
         action: 'updated',
-        summary: `Updated customer ${patch.company || prev.company || prev.name}`,
+        summary: `Updated customer ${patch.company || prev.company || prev.name} across Directory, Pipeline & Invoices`,
         changes,
       });
     }
@@ -1461,12 +1608,25 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     setCustomers(updated);
     saveToStorage('customers', updated);
     if (prev) {
+      const prevKeys = new Set(
+        [normalizeClientKey(prev.company), normalizeClientKey(prev.name)].filter(Boolean)
+      );
+      if (prevKeys.size > 0) {
+        const nextLeads = leads.filter((l) => !prevKeys.has(normalizeClientKey(l.companyName)));
+        setLeads(nextLeads);
+        saveToStorage('leads', nextLeads);
+
+        const nextInvoices = invoices.filter((inv) => !prevKeys.has(normalizeClientKey(inv.company)));
+        setInvoices(nextInvoices);
+        saveToStorage('invoices', nextInvoices);
+      }
+
       recordAuditLog({
         entityType: 'customer',
         entityId: id,
         entityLabel: prev.company || prev.name,
         action: 'deleted',
-        summary: `Deleted customer ${prev.company || prev.name}`,
+        summary: `Deleted customer ${prev.company || prev.name} and linked records`,
       });
     }
   };
@@ -1498,6 +1658,33 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     saveToStorage('invoices', updated);
     if (prev) {
       const nextInv = { ...prev, ...patch };
+      const prevKey = normalizeClientKey(prev.company);
+      if (prevKey && (patch.company !== undefined || patch.client !== undefined || patch.amount !== undefined)) {
+        const nextCustomers = customers.map((c) => {
+          if (normalizeClientKey(c.company) !== prevKey && normalizeClientKey(c.name) !== prevKey) return c;
+          return {
+            ...c,
+            ...(patch.company ? { company: patch.company, name: patch.company } : {}),
+            ...(patch.client ? { contactPerson: patch.client } : {}),
+            ...(patch.amount ? { openPipeline: patch.amount } : {}),
+          };
+        });
+        setCustomers(nextCustomers);
+        saveToStorage('customers', nextCustomers);
+
+        const nextLeads = leads.map((l) => {
+          if (normalizeClientKey(l.companyName) !== prevKey) return l;
+          return {
+            ...l,
+            ...(patch.company ? { companyName: patch.company } : {}),
+            ...(patch.client ? { decisionMaker: patch.client } : {}),
+            ...(patch.amount ? { estimatedBudget: patch.amount } : {}),
+          };
+        });
+        setLeads(nextLeads);
+        saveToStorage('leads', nextLeads);
+      }
+
       const changes: AuditFieldChange[] = (['status', 'amount', 'paidAmount', 'due', 'company'] as const)
         .filter((k) => patch[k] !== undefined && prev[k] !== patch[k])
         .map((k) => ({ field: k, from: String(prev[k] ?? ''), to: String(patch[k] ?? '') }));

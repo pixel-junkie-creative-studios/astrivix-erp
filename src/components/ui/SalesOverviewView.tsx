@@ -12,28 +12,20 @@ interface SalesOverviewViewProps {
 export const SalesOverviewView: React.FC<SalesOverviewViewProps> = ({ onNavigateTab }) => {
   const { leads, customers, invoices, users } = useErp();
 
+  const timelinePositions = [
+    { left: '12%', width: '38%', initials: ['AK', 'MA'] },
+    { left: '26%', width: '44%', initials: ['RR', 'AA'] },
+    { left: '40%', width: '38%', initials: ['AK', 'CT'] },
+  ];
+
   const timelineRows = [
-    {
-      role: 'DDCC Clinic',
-      task: 'Lead Gen & Funnel',
-      left: '12%',
-      width: '38%',
-      initials: ['AK', 'MA'],
-    },
-    {
-      role: 'D4 Princess Tower',
-      task: '₹20,000 Retainer',
-      left: '26%',
-      width: '44%',
-      initials: ['RR', 'AA'],
-    },
-    {
-      role: 'Peekaboo',
-      task: 'Reels & Ad Hooks',
-      left: '40%',
-      width: '38%',
-      initials: ['AK', 'CT'],
-    },
+    ...customers.slice(0, 3).map((c, idx) => ({
+      role: c.company || c.name,
+      task: `${c.openPipeline} · ${c.workScope.split(',')[0]}`,
+      left: timelinePositions[idx % timelinePositions.length].left,
+      width: timelinePositions[idx % timelinePositions.length].width,
+      initials: [c.initials || 'CL', timelinePositions[idx % timelinePositions.length].initials[1]],
+    })),
     {
       role: 'Daily Drop Review',
       task: '9:30 AM – 4:00 PM',
@@ -44,11 +36,15 @@ export const SalesOverviewView: React.FC<SalesOverviewViewProps> = ({ onNavigate
   ];
 
   const recentFiles = [
-    { name: 'DDCC_Clinic_Funnel.pdf', type: 'PDF' },
-    { name: 'D4_Princess_Tower_20K.docx', type: 'DOCX' },
-    { name: 'Peekaboo_Reels_Campaign.fig', type: 'FIG' },
+    ...customers.slice(0, 3).map((c) => ({
+      name: `${(c.company || c.name).replace(/\s+/g, '_')}_Scope.pdf`,
+      type: 'PDF',
+    })),
     { name: 'Astrixx_Marketing_Roster.pdf', type: 'PDF' },
   ];
+
+  const activeClientNames =
+    customers.length > 0 ? customers.map((c) => c.company || c.name).join(', ') : 'No active client accounts';
 
   const parseAmount = (val: string) => {
     const n = Number(val.replace(/[^\d.]/g, ''));
@@ -67,7 +63,7 @@ export const SalesOverviewView: React.FC<SalesOverviewViewProps> = ({ onNavigate
                   Client Delivery &amp; Shift Timeline
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Active work schedule across DDCC Clinic, D4 Princess Tower &amp; Peekaboo
+                  Active work schedule across {activeClientNames}
                 </p>
               </div>
 

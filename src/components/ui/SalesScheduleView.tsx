@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export const SalesScheduleView: React.FC = () => {
-  const { currentUser } = useErp();
+  const { currentUser, customers } = useErp();
   const [selectedDay, setSelectedDay] = useState<number>(11);
 
   const days = [
@@ -29,32 +29,20 @@ export const SalesScheduleView: React.FC = () => {
     { num: 13, name: 'Sat' },
   ];
 
-  const upcomingCalls = [
-    {
-      time: '10:30 AM',
-      client: 'DDCC Clinic',
-      person: 'DDCC Clinic Management',
-      agenda: 'Lead Gen Funnel Review & Monthly Creative Sign-off',
-      type: 'Video Call',
-      tag: 'November Client',
-    },
-    {
-      time: '02:00 PM',
-      client: 'D4 Princess Tower',
-      person: 'D4 Princess Tower Management',
-      agenda: '₹20,000 Retainer Campaign & Reels Calendar',
-      type: 'Executive Briefing',
-      tag: 'November Client',
-    },
-    {
-      time: '04:15 PM',
-      client: 'Peekaboo',
-      person: 'Peekaboo Team',
-      agenda: 'Performance Ads & Social Media Deliverables',
-      type: 'Strategy Sync',
-      tag: 'November Client',
-    },
+  const callSlots = [
+    { time: '10:30 AM', type: 'Video Call' },
+    { time: '02:00 PM', type: 'Executive Briefing' },
+    { time: '04:15 PM', type: 'Strategy Sync' },
   ];
+
+  const upcomingCalls = customers.map((c, idx) => ({
+    time: callSlots[idx % callSlots.length].time,
+    client: c.company || c.name,
+    person: c.contactPerson || `${c.company} Management`,
+    agenda: `${c.openPipeline} · ${c.workScope}`,
+    type: callSlots[idx % callSlots.length].type,
+    tag: c.joinedMonth ? `${c.joinedMonth} Client` : c.tier,
+  }));
 
   return (
     <div className="space-y-6 text-slate-900 font-sans">

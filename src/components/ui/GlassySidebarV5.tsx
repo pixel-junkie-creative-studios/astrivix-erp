@@ -44,7 +44,7 @@ export const GlassySidebarV5: React.FC<GlassySidebarV5Props> = ({
   setActiveView,
   onOpenCredentials,
 }) => {
-  const { currentUser, isCoFounder, leads, dailyDrops, users, auditLogs, switchUser, logout } = useErp();
+  const { currentUser, isCoFounder, leads, customers, dailyDrops, users, auditLogs, switchUser, logout } = useErp();
   const [isExpanded, setIsExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showUserDropdown, setShowUserDropdown] = useState(false);
@@ -158,11 +158,11 @@ export const GlassySidebarV5: React.FC<GlassySidebarV5Props> = ({
       : []),
   ];
 
-  const clientSprints = [
-    { name: 'DDCC Clinic', dotColor: 'bg-emerald-500' },
-    { name: 'D4 Princess Tower', dotColor: 'bg-amber-500' },
-    { name: 'Peekaboo', dotColor: 'bg-blue-500' },
-  ];
+  const sprintColors = ['bg-emerald-500', 'bg-amber-500', 'bg-blue-500', 'bg-indigo-500'];
+  const clientSprints = customers.map((c, idx) => ({
+    name: c.company || c.name,
+    dotColor: sprintColors[idx % sprintColors.length],
+  }));
 
   return (
     <motion.aside
