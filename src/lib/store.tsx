@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import {
   UserProfile,
   Role,
@@ -179,6 +179,99 @@ interface ErpContextType {
 const ErpContext = createContext<ErpContextType | undefined>(undefined);
 
 const STORAGE_PREFIX = 'astrivix_v7_';
+const DEVICE_ID_STORAGE_KEY = 'astrivix_device_id';
+
+const SHARED_COLLECTIONS = [
+  'users',
+  'customers',
+  'leads',
+  'invoices',
+  'dailyDrops',
+  'chatMessages',
+  'objectives',
+  'submissions',
+  'expenseRequests',
+  'auditLogs',
+  'attendanceRecords',
+  'leaveRequests',
+  'earlyClockOutRequests',
+  'kanbanTasks',
+  'memos',
+  'vaultAssets',
+  'invites',
+  'approvalRequests',
+  'campaigns',
+] as const;
+
+type SharedCollectionKey = (typeof SHARED_COLLECTIONS)[number];
+
+const STORAGE_KEY_TO_COLLECTION: Record<string, SharedCollectionKey> = {
+  users: 'users',
+  customers: 'customers',
+  leads: 'leads',
+  invoices: 'invoices',
+  drops: 'dailyDrops',
+  dailyDrops: 'dailyDrops',
+  chat: 'chatMessages',
+  chatMessages: 'chatMessages',
+  objectives: 'objectives',
+  submissions: 'submissions',
+  expense_requests: 'expenseRequests',
+  expenseRequests: 'expenseRequests',
+  audit_logs: 'auditLogs',
+  auditLogs: 'auditLogs',
+  attendanceRecords: 'attendanceRecords',
+  leave_requests: 'leaveRequests',
+  leaveRequests: 'leaveRequests',
+  early_clockouts: 'earlyClockOutRequests',
+  earlyClockOutRequests: 'earlyClockOutRequests',
+  tasks: 'kanbanTasks',
+  kanbanTasks: 'kanbanTasks',
+  memos: 'memos',
+  vaultAssets: 'vaultAssets',
+  invites: 'invites',
+  approvals: 'approvalRequests',
+  approvalRequests: 'approvalRequests',
+  campaigns: 'campaigns',
+};
+
+const COLLECTION_TO_STORAGE_KEY: Record<SharedCollectionKey, string> = {
+  users: 'users',
+  customers: 'customers',
+  leads: 'leads',
+  invoices: 'invoices',
+  dailyDrops: 'drops',
+  chatMessages: 'chat',
+  objectives: 'objectives',
+  submissions: 'submissions',
+  expenseRequests: 'expense_requests',
+  auditLogs: 'audit_logs',
+  attendanceRecords: 'attendance_records',
+  leaveRequests: 'leave_requests',
+  earlyClockOutRequests: 'early_clockouts',
+  kanbanTasks: 'tasks',
+  memos: 'memos',
+  vaultAssets: 'vault_assets',
+  invites: 'invites',
+  approvalRequests: 'approvals',
+  campaigns: 'campaigns',
+};
+
+function getOrCreateDeviceId(): string {
+  if (typeof window === 'undefined') return 'ssr-device';
+  try {
+    const existing = localStorage.getItem(DEVICE_ID_STORAGE_KEY);
+    if (existing) return existing;
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `dev-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(DEVICE_ID_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    return `dev-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
 
 const ROLE_DEPARTMENT_MAP: Record<Role, string> = {
   founder: 'Founder & Direction',
@@ -203,7 +296,7 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(INITIAL_CHAT_MESSAGES);
   const [memos, setMemos] = useState<DirectMemo[]>(INITIAL_MEMOS);
   const [kanbanTasks, setKanbanTasks] = useState<KanbanTask[]>(INITIAL_KANBAN_TASKS);
-  const [vaultAssets] = useState<VaultAsset[]>(INITIAL_VAULT_ASSETS);
+  const [vaultAssets, setVaultAssets] = useState<VaultAsset[]>(INITIAL_VAULT_ASSETS);
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
   const [expenseRequests, setExpenseRequests] = useState<ExpenseRequest[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
@@ -211,7 +304,7 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
   const [leads, setLeads] = useState<ClientHunterLead[]>(INITIAL_CLIENT_HUNTER_LEADS);
   const [customers, setCustomers] = useState<CustomerRecord[]>(INITIAL_CUSTOMERS);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>(INITIAL_INVOICES);
-  const [campaigns] = useState<AdCampaign[]>(INITIAL_CAMPAIGNS);
+  const [campaigns, setCampaigns] = useState<AdCampaign[]>(INITIAL_CAMPAIGNS);
   const [objectives, setObjectives] = useState<TeamObjective[]>(INITIAL_OBJECTIVES);
   const [submissions, setSubmissions] = useState<WorkSubmission[]>(INITIAL_SUBMISSIONS);
   const [isAiThinking, setIsAiThinking] = useState(false);
@@ -251,9 +344,219 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     };
   };
 
-  // Initialize from LocalStorage if available
+  const deviceIdRef = useRef<string>('');
+  const localVersionRef = useRef<number>(0);
+  const inFlightCountRef = useRef<Partial<Record<SharedCollectionKey, number>>>({});
+  const isPullingRef = useRef<boolean>(false);
+  const hasSeededServerRef = useRef<boolean>(false);
+  const currentUserRef = useRef<UserProfile>(currentUser);
+  currentUserRef.current = currentUser;
+
+  const isCollectionInFlight = (col: SharedCollectionKey) =>
+    (inFlightCountRef.current[col] ?? 0) > 0;
+
+  const applyServerCollections = useCallback((collections: Record<string, unknown>) => {
+    const persistLocal = (col: SharedCollectionKey, val: unknown) => {
+      try {
+        localStorage.setItem(`${STORAGE_PREFIX}${COLLECTION_TO_STORAGE_KEY[col]}`, JSON.stringify(val));
+      } catch {
+        // Ignore storage quota errors
+      }
+    };
+
+    if (Array.isArray(collections.users) && collections.users.length > 0 && !isCollectionInFlight('users')) {
+      const serverUsers = collections.users as UserProfile[];
+      setUsers(serverUsers);
+      persistLocal('users', serverUsers);
+      const activeCur = currentUserRef.current;
+      const matched = serverUsers.find(
+        (u) => u.id === activeCur.id || u.employeeId === activeCur.employeeId
+      );
+      if (matched && JSON.stringify(matched) !== JSON.stringify(activeCur)) {
+        setCurrentUser(matched);
+        currentUserRef.current = matched;
+        try {
+          localStorage.setItem(`${STORAGE_PREFIX}current_user`, JSON.stringify(matched));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+    }
+
+    if (Array.isArray(collections.customers) && !isCollectionInFlight('customers')) {
+      setCustomers(collections.customers as CustomerRecord[]);
+      persistLocal('customers', collections.customers);
+    }
+    if (Array.isArray(collections.leads) && !isCollectionInFlight('leads')) {
+      setLeads(collections.leads as ClientHunterLead[]);
+      persistLocal('leads', collections.leads);
+    }
+    if (Array.isArray(collections.invoices) && !isCollectionInFlight('invoices')) {
+      setInvoices(collections.invoices as InvoiceRecord[]);
+      persistLocal('invoices', collections.invoices);
+    }
+    if (Array.isArray(collections.dailyDrops) && !isCollectionInFlight('dailyDrops')) {
+      setDailyDrops(collections.dailyDrops as DailyDropReport[]);
+      persistLocal('dailyDrops', collections.dailyDrops);
+    }
+    if (Array.isArray(collections.chatMessages) && !isCollectionInFlight('chatMessages')) {
+      setChatMessages(collections.chatMessages as ChatMessage[]);
+      persistLocal('chatMessages', collections.chatMessages);
+    }
+    if (Array.isArray(collections.objectives) && !isCollectionInFlight('objectives')) {
+      setObjectives(collections.objectives as TeamObjective[]);
+      persistLocal('objectives', collections.objectives);
+    }
+    if (Array.isArray(collections.submissions) && !isCollectionInFlight('submissions')) {
+      setSubmissions(collections.submissions as WorkSubmission[]);
+      persistLocal('submissions', collections.submissions);
+    }
+    if (Array.isArray(collections.expenseRequests) && !isCollectionInFlight('expenseRequests')) {
+      setExpenseRequests(collections.expenseRequests as ExpenseRequest[]);
+      persistLocal('expenseRequests', collections.expenseRequests);
+    }
+    if (Array.isArray(collections.auditLogs) && !isCollectionInFlight('auditLogs')) {
+      setAuditLogs(collections.auditLogs as AuditLogEntry[]);
+      persistLocal('auditLogs', collections.auditLogs);
+    }
+    if (Array.isArray(collections.attendanceRecords) && !isCollectionInFlight('attendanceRecords')) {
+      persistLocal('attendanceRecords', collections.attendanceRecords);
+    }
+    if (Array.isArray(collections.leaveRequests) && !isCollectionInFlight('leaveRequests')) {
+      setLeaveRequests(collections.leaveRequests as LeaveRequest[]);
+      persistLocal('leaveRequests', collections.leaveRequests);
+    }
+    if (Array.isArray(collections.earlyClockOutRequests) && !isCollectionInFlight('earlyClockOutRequests')) {
+      setEarlyClockOutRequests(collections.earlyClockOutRequests as EarlyClockOutRequest[]);
+      persistLocal('earlyClockOutRequests', collections.earlyClockOutRequests);
+    }
+    if (Array.isArray(collections.kanbanTasks) && !isCollectionInFlight('kanbanTasks')) {
+      setKanbanTasks(collections.kanbanTasks as KanbanTask[]);
+      persistLocal('kanbanTasks', collections.kanbanTasks);
+    }
+    if (Array.isArray(collections.memos) && !isCollectionInFlight('memos')) {
+      setMemos(collections.memos as DirectMemo[]);
+      persistLocal('memos', collections.memos);
+    }
+    if (Array.isArray(collections.vaultAssets) && !isCollectionInFlight('vaultAssets')) {
+      setVaultAssets(collections.vaultAssets as VaultAsset[]);
+      persistLocal('vaultAssets', collections.vaultAssets);
+    }
+    if (Array.isArray(collections.invites) && !isCollectionInFlight('invites')) {
+      setInvites(collections.invites as TeamInvite[]);
+      persistLocal('invites', collections.invites);
+    }
+    if (Array.isArray(collections.approvalRequests) && !isCollectionInFlight('approvalRequests')) {
+      setApprovalRequests(collections.approvalRequests as ApprovalRequest[]);
+      persistLocal('approvalRequests', collections.approvalRequests);
+    }
+    if (Array.isArray(collections.campaigns) && !isCollectionInFlight('campaigns')) {
+      setCampaigns(collections.campaigns as AdCampaign[]);
+      persistLocal('campaigns', collections.campaigns);
+    }
+  }, []);
+
+  const readLocalCollectionSnapshot = useCallback((): Array<{ collection: SharedCollectionKey; data: unknown }> => {
+    const fallbackMap: Record<SharedCollectionKey, unknown> = {
+      users: INITIAL_USERS,
+      customers: INITIAL_CUSTOMERS,
+      leads: INITIAL_CLIENT_HUNTER_LEADS,
+      invoices: INITIAL_INVOICES,
+      dailyDrops: INITIAL_DAILY_DROPS,
+      chatMessages: INITIAL_CHAT_MESSAGES,
+      objectives: INITIAL_OBJECTIVES,
+      submissions: INITIAL_SUBMISSIONS,
+      expenseRequests: [],
+      auditLogs: [],
+      attendanceRecords: [],
+      leaveRequests: [],
+      earlyClockOutRequests: [],
+      kanbanTasks: INITIAL_KANBAN_TASKS,
+      memos: INITIAL_MEMOS,
+      vaultAssets: INITIAL_VAULT_ASSETS,
+      invites: INITIAL_TEAM_INVITES,
+      approvalRequests: INITIAL_APPROVAL_REQUESTS,
+      campaigns: INITIAL_CAMPAIGNS,
+    };
+
+    return SHARED_COLLECTIONS.map((col) => {
+      try {
+        const raw = localStorage.getItem(`${STORAGE_PREFIX}${COLLECTION_TO_STORAGE_KEY[col]}`);
+        if (raw !== null) {
+          return { collection: col, data: JSON.parse(raw) };
+        }
+      } catch {
+        // Fallback to initial defaults
+      }
+      return { collection: col, data: fallbackMap[col] };
+    });
+  }, []);
+
+  const pullSyncState = useCallback(async () => {
+    if (typeof window === 'undefined' || isPullingRef.current) return;
+    isPullingRef.current = true;
+    try {
+      const deviceId = deviceIdRef.current || getOrCreateDeviceId();
+      deviceIdRef.current = deviceId;
+      const actorId = currentUserRef.current?.employeeId || 'unknown';
+
+      const res = await fetch('/api/sync/state', {
+        method: 'GET',
+        headers: {
+          'X-Device-Id': deviceId,
+          'X-Employee-Id': actorId,
+        },
+        cache: 'no-store',
+      });
+      if (!res.ok) return;
+
+      const payload = (await res.json()) as {
+        version?: number;
+        collections?: Record<string, unknown>;
+      };
+
+      const serverVersion = typeof payload.version === 'number' ? payload.version : 0;
+      const serverCollections = payload.collections && typeof payload.collections === 'object' ? payload.collections : {};
+      const collectionKeys = Object.keys(serverCollections);
+
+      if (collectionKeys.length > 0 && serverVersion > localVersionRef.current) {
+        applyServerCollections(serverCollections);
+        localVersionRef.current = serverVersion;
+      } else if (
+        collectionKeys.length === 0 &&
+        serverVersion === 0 &&
+        !hasSeededServerRef.current
+      ) {
+        // Seed once only when server is completely empty on first boot
+        hasSeededServerRef.current = true;
+        const updates = readLocalCollectionSnapshot();
+        const seedRes = await fetch('/api/sync/mutate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Device-Id': deviceId,
+            'X-Employee-Id': actorId,
+          },
+          body: JSON.stringify({ updates, actorId, deviceId }),
+        });
+        if (seedRes.ok) {
+          const seedJson = (await seedRes.json()) as { version?: number };
+          if (typeof seedJson.version === 'number' && seedJson.version > localVersionRef.current) {
+            localVersionRef.current = seedJson.version;
+          }
+        }
+      }
+    } catch {
+      // Graceful offline / 404 fallback
+    } finally {
+      isPullingRef.current = false;
+    }
+  }, [applyServerCollections, readLocalCollectionSnapshot]);
+
+  // Initialize from LocalStorage if available, then start multi-device cloud sync
   useEffect(() => {
     if (typeof window !== 'undefined') {
+      deviceIdRef.current = getOrCreateDeviceId();
       try {
         const savedUser = localStorage.getItem(`${STORAGE_PREFIX}current_user`);
         const savedUsers = localStorage.getItem(`${STORAGE_PREFIX}users`);
@@ -273,6 +576,7 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
           const parsed = JSON.parse(savedUser);
           if (parsed.email && parsed.email !== 'iamromyroy@gmail.com') {
             setCurrentUser(parsed);
+            currentUserRef.current = parsed;
           }
         }
         if (savedUsers) {
@@ -303,6 +607,8 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
         if (savedExpenses) setExpenseRequests(JSON.parse(savedExpenses));
         const savedAuditLogs = localStorage.getItem(`${STORAGE_PREFIX}audit_logs`);
         if (savedAuditLogs) setAuditLogs(JSON.parse(savedAuditLogs));
+        const savedEarlyClockOuts = localStorage.getItem(`${STORAGE_PREFIX}early_clockouts`);
+        if (savedEarlyClockOuts) setEarlyClockOutRequests(JSON.parse(savedEarlyClockOuts));
 
         const savedTeam = localStorage.getItem(`${STORAGE_PREFIX}selected_team`);
         if (savedTeam) setSelectedTeamState(savedTeam as any);
@@ -317,13 +623,82 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
       } catch (e) {
         console.warn('Storage restore error:', e);
       }
-    }
-  }, []);
 
-  // Sync state to LocalStorage
-  const saveToStorage = (key: string, data: unknown) => {
+      void pullSyncState();
+
+      const intervalId = window.setInterval(() => {
+        void pullSyncState();
+      }, 2000);
+
+      const handleFocus = () => {
+        void pullSyncState();
+      };
+      const handleVisibilityChange = () => {
+        if (!document.hidden) {
+          void pullSyncState();
+        }
+      };
+
+      window.addEventListener('focus', handleFocus);
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+
+      return () => {
+        window.clearInterval(intervalId);
+        window.removeEventListener('focus', handleFocus);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      };
+    }
+  }, [pullSyncState]);
+
+  // Sync state to LocalStorage and Cloud D1 (for shared ERP collections)
+  const saveToStorage = (key: string, data: unknown, mode: 'merge' | 'replace' = 'merge') => {
     if (typeof window !== 'undefined') {
-      localStorage.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(data));
+      try {
+        localStorage.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(data));
+      } catch (e) {
+        console.warn('localStorage write failed:', e);
+      }
+
+      const collection = STORAGE_KEY_TO_COLLECTION[key];
+      if (collection) {
+        const deviceId = deviceIdRef.current || getOrCreateDeviceId();
+        deviceIdRef.current = deviceId;
+        const actorId = currentUserRef.current?.employeeId || 'unknown';
+        const body = JSON.stringify({ collection, data, actorId, deviceId, mode });
+
+        inFlightCountRef.current[collection] = (inFlightCountRef.current[collection] ?? 0) + 1;
+
+        fetch('/api/sync/mutate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Device-Id': deviceId,
+            'X-Employee-Id': actorId,
+          },
+          body,
+          keepalive: body.length < 60000,
+        })
+          .then(async (res) => {
+            if (!res.ok) return;
+            const json = (await res.json()) as { version?: number };
+            if (typeof json.version === 'number') {
+              if (json.version === localVersionRef.current + 1) {
+                localVersionRef.current = json.version;
+              } else if (json.version > localVersionRef.current + 1) {
+                void pullSyncState();
+              }
+            }
+          })
+          .catch(() => {
+            // Graceful fallback when offline or /api/sync/mutate is unavailable
+          })
+          .finally(() => {
+            inFlightCountRef.current[collection] = Math.max(
+              0,
+              (inFlightCountRef.current[collection] ?? 1) - 1
+            );
+          });
+      }
     }
   };
 
@@ -1388,7 +1763,7 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     const prev = leads.find((l) => l.id === leadId);
     const updated = leads.filter((l) => l.id !== leadId);
     setLeads(updated);
-    saveToStorage('leads', updated);
+    saveToStorage('leads', updated, 'replace');
     if (prev) {
       recordAuditLog({
         entityType: 'deal',
@@ -1606,7 +1981,7 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     const prev = customers.find((c) => c.id === id);
     const updated = customers.filter((c) => c.id !== id);
     setCustomers(updated);
-    saveToStorage('customers', updated);
+    saveToStorage('customers', updated, 'replace');
     if (prev) {
       const prevKeys = new Set(
         [normalizeClientKey(prev.company), normalizeClientKey(prev.name)].filter(Boolean)
@@ -1614,11 +1989,11 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
       if (prevKeys.size > 0) {
         const nextLeads = leads.filter((l) => !prevKeys.has(normalizeClientKey(l.companyName)));
         setLeads(nextLeads);
-        saveToStorage('leads', nextLeads);
+        saveToStorage('leads', nextLeads, 'replace');
 
         const nextInvoices = invoices.filter((inv) => !prevKeys.has(normalizeClientKey(inv.company)));
         setInvoices(nextInvoices);
-        saveToStorage('invoices', nextInvoices);
+        saveToStorage('invoices', nextInvoices, 'replace');
       }
 
       recordAuditLog({
@@ -1711,7 +2086,7 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     const prev = invoices.find((inv) => inv.id === id);
     const updated = invoices.filter((inv) => inv.id !== id);
     setInvoices(updated);
-    saveToStorage('invoices', updated);
+    saveToStorage('invoices', updated, 'replace');
     if (prev) {
       recordAuditLog({
         entityType: 'invoice',
@@ -1805,7 +2180,7 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
     const updated = users.filter((u) => u.id !== userId);
     if (updated.length === 0) return;
     setUsers(updated);
-    saveToStorage('users', updated);
+    saveToStorage('users', updated, 'replace');
     if (prev) {
       recordAuditLog({
         entityType: 'member',

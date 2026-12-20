@@ -1,11 +1,20 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "astrivix-erp",
+  "main": "worker/index.ts",
   "compatibility_date": "2025-12-01",
   "assets": {
     "directory": "./out",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "astrivix-erp-db",
+      "database_id": "6e096956-20f8-453e-9097-435f4db3f336"
+    }
+  ],
   "observability": {
     "enabled": true
   }
