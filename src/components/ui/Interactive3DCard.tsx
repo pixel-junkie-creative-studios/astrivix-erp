@@ -13,7 +13,7 @@ interface Interactive3DCardProps {
 export function Interactive3DCard({
   children,
   className = "",
-  glowColor = "rgba(163, 230, 53, 0.15)",
+  glowColor = "rgba(15, 23, 42, 0.06)",
   maxTilt = 10,
 }: Interactive3DCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -64,7 +64,7 @@ export function Interactive3DCard({
         transformStyle: "preserve-3d",
       }}
     >
-      {/* Specular Glare Layer */}
+      {/* Ceramic Specular Glare Layer */}
       <div
         className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-300"
         style={{

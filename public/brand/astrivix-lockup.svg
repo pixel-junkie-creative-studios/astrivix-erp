@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" width="280" height="64" fill="none" role="img" aria-label="Astrivix Corp. Lockup">
+  <!-- Mark -->
+  <path
+    d="M10 29V18C10 13.5817 13.5817 10 18 10H29"
+    stroke="#0f172a"
+    stroke-width="4"
+    stroke-linecap="round"
+  />
+  <path
+    d="M54 35V46C54 50.4183 50.4183 54 46 54H35"
+    stroke="#0f172a"
+    stroke-width="4"
+    stroke-linecap="round"
+  />
+  <circle cx="49" cy="15" r="2.75" fill="#0f172a" opacity="0.35" />
+  <circle cx="15" cy="49" r="2.75" fill="#0f172a" opacity="0.35" />
+  <path
+    d="M32 14L49 50H41L32 30.5L23 50H15L32 14Z"
+    fill="#0f172a"
+  />
+  <path
+    d="M28.5 40.5H35.5L37.5 45H26.5L28.5 40.5Z"
+    fill="#0f172a"
+  />
+  <!-- Wordmark -->
+  <text
+    x="74"
+    y="35"
+    fill="#0f172a"
+    font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    font-size="22"
+    font-weight="800"
+    letter-spacing="0.14em"
+  >ASTRIVIX</text>
+  <text
+    x="75"
+    y="50"
+    fill="#64748b"
+    font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+    font-size="9.5"
+    font-weight="700"
+    letter-spacing="0.22em"
+  >CORP. WORKSPACE</text>
+</svg>

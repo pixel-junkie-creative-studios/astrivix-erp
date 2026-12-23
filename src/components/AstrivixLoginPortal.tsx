@@ -1,266 +1,261 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useErp } from '@/lib/store';
+import { useErp, type WorkspaceTeamId } from '@/lib/store';
+import { AstrivixMark } from '@/components/brand/AstrivixMark';
 import {
-  Lock,
-  User,
-  ArrowRight,
-  ShieldCheck,
   AlertCircle,
-  KeyRound,
-  Sparkles,
-  Info,
-  CheckCircle2,
-  Building2,
+  ArrowRight,
   Briefcase,
-  Layers,
+  Eye,
+  EyeOff,
   LineChart,
+  Lock,
+  ShieldCheck,
+  User,
   Users,
 } from 'lucide-react';
 
+interface TeamOption {
+  id: WorkspaceTeamId;
+  name: string;
+  desc: string;
+  active: boolean;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const TEAMS: TeamOption[] = [
+  {
+    id: 'client_acquisition',
+    name: 'Client Acquisition Team',
+    desc: 'Operations (007), Growth (003) & Marketing Execution Workspace',
+    active: true,
+    icon: Users,
+  },
+  {
+    id: 'finance_audit',
+    name: 'Finance & Audit Team',
+    desc: 'Corporate treasury, invoicing audits, and ledger books',
+    active: false,
+    icon: LineChart,
+  },
+  {
+    id: 'business_consultation',
+    name: 'Business Consultation Team',
+    desc: 'Enterprise consulting, advisory decks, and strategic operations',
+    active: false,
+    icon: Briefcase,
+  },
+];
+
 export const AstrivixLoginPortal: React.FC = () => {
-  const { loginWithCredentials, loginWithGoogle, selectedTeam, setSelectedTeam } = useErp();
+  const { loginWithCredentials, selectedTeam, setSelectedTeam } = useErp();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
 
-  // 3 Teams
-  const TEAMS = [
-    {
-      id: 'client_acquisition',
-      name: 'Client Acquisition Team',
-      desc: 'Led by Akshay Kamal (BDM) & Romy Roy (Operations Manager)',
-      status: 'Active Workspace',
-      active: true,
-      icon: Users,
-    },
-    {
-      id: 'finance_audit',
-      name: 'Finance & Audit Team',
-      desc: 'Corporate treasury, invoicing audits, and ledger books',
-      status: 'Coming Soon',
-      active: false,
-      icon: LineChart,
-    },
-    {
-      id: 'business_consultation',
-      name: 'Business Consultation Team',
-      desc: 'Enterprise consulting, advisory decks, and M&A advisory',
-      status: 'Coming Soon',
-      active: false,
-      icon: Briefcase,
-    },
-  ];
-
-  const handleSelectTeam = (teamId: string) => {
-    if (teamId === 'client_acquisition') {
-      setSelectedTeam(teamId as any);
+  const handleSelectTeam = (teamId: WorkspaceTeamId, active: boolean) => {
+    if (active) {
+      setSelectedTeam(teamId);
       setErrorMsg(null);
     } else {
-      setErrorMsg('This team workspace is currently in provisioning. Please select Client Acquisition Team.');
+      setErrorMsg(
+        'This department workspace is currently provisioning. Select Client Acquisition Team to sign in.'
+      );
     }
   };
 
-  const handleJithinGoogleLogin = () => {
-    loginWithGoogle('jithin.dme@astrivix.in', 'Jithin Raj V P');
-  };
-
-  const handleFounderGoogleLogin = (founderRole: 'romy' | 'akshay' = 'romy') => {
-    const targetUserId = founderRole === 'romy' ? 'user-romy' : 'user-akshay';
-    loginWithGoogle('pixeljunkiestudios.in@gmail.com', 'Founders Login', targetUserId);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!identifier.trim() || !password.trim()) {
-      setErrorMsg('Please enter your Employee ID / Email and Password.');
+    const trimmedId = identifier.trim();
+    if (!trimmedId || !password) {
+      setErrorMsg('Please enter both your Employee ID (or corporate email) and password.');
       return;
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      const result = loginWithCredentials(identifier, password);
-      if (!result.success) {
-        setErrorMsg(result.message || 'Authentication failed. Please verify your credentials.');
-        setIsSubmitting(false);
+    try {
+      const result = await loginWithCredentials(trimmedId, password);
+      if (!result.ok) {
+        setErrorMsg(result.error || 'Authentication failed. Verify your credentials and try again.');
       }
-    }, 300);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 bg-[#000000] text-white relative font-sans">
-      <div className="relative w-full max-w-lg">
-        {/* Main Login Card */}
-        <div className="relative rounded-[32px] bg-[#0d0f17] border border-white/10 p-8 shadow-2xl space-y-6">
-
-          {/* Header & Logo */}
-          <div className="flex flex-col items-center text-center space-y-3">
-            <img
-              src="/astrivixwhitetransprnts.png"
-              alt="Astrivix Corp."
-              className="h-14 w-auto object-contain transition-transform duration-300 hover:scale-105"
+    <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 bg-[#eaedf2] text-[#0f172a] font-sans">
+      <div className="w-full max-w-lg">
+        <div className="rounded-[28px] bg-[#ffffff] border border-slate-900/[0.08] shadow-[0_20px_60px_rgba(15,23,42,0.06)] overflow-hidden">
+          {/* Architectural Obsidian Header */}
+          <div className="bg-[#0f172a] px-7 py-6 flex items-center justify-between gap-4">
+            <AstrivixMark
+              variant="lockup"
+              tone="obsidian"
+              size={40}
+              descriptor="PRIVATE ERP WORKSPACE"
             />
-
-            <div className="space-y-1">
-              <h1 className="text-2xl font-bold tracking-tight text-white">Astrivix Corp.</h1>
-              <p className="text-xs text-zinc-400 font-mono">
-                Private Workspace Portal · Select Your Team
-              </p>
-            </div>
-          </div>
-
-          {/* STEP 1: SELECT YOUR TEAM (3 TEAMS) */}
-          <div className="space-y-2.5">
-            <label className="text-[11px] font-mono text-zinc-400 block font-semibold uppercase tracking-wider">
-              1. Choose Workspace Department
-            </label>
-
-            <div className="grid grid-cols-1 gap-2">
-              {TEAMS.map((team) => {
-                const Icon = team.icon;
-                const isSelected = selectedTeam === team.id;
-                return (
-                  <div
-                    key={team.id}
-                    onClick={() => handleSelectTeam(team.id)}
-                    className={`p-3.5 rounded-2xl border transition cursor-pointer flex items-center justify-between ${
-                      isSelected
-                        ? 'bg-white/10 border-white/30 text-white shadow-md'
-                        : team.active
-                        ? 'bg-black/40 border-white/5 hover:border-white/20 text-zinc-300'
-                        : 'bg-black/20 border-white/5 opacity-60 text-zinc-500'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                        isSelected ? 'bg-white text-black' : 'bg-white/5 text-zinc-400'
-                      }`}>
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white flex items-center gap-2">
-                          <span>{team.name}</span>
-                          {team.active && (
-                            <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold">
-                              Active
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[10px] text-zinc-400 font-mono line-clamp-1">{team.desc}</div>
-                      </div>
-                    </div>
-
-                    <div className="w-4 h-4 rounded-full border border-white/20 flex items-center justify-center shrink-0">
-                      {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Error Message */}
-          {errorMsg && (
-            <div className="p-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300 flex items-start gap-2.5 animate-in fade-in">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {/* STEP 2: INSTANT GOOGLE 1-CLICK SIGN-IN */}
-          <div className="space-y-2.5 pt-1">
-            <label className="text-[11px] font-mono text-zinc-400 block font-semibold uppercase tracking-wider">
-              2. 1-Click Google Sign-In (No Passwords Required)
-            </label>
-
-            {/* Google Login as Jithin */}
-            <button
-              type="button"
-              onClick={handleJithinGoogleLogin}
-              className="w-full py-3 px-4 rounded-2xl bg-white hover:bg-neutral-100 text-black font-semibold text-xs flex items-center justify-between transition shadow-md cursor-pointer group"
-            >
-              <div className="flex items-center gap-2.5">
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                </svg>
-                <div className="text-left">
-                  <div className="font-bold">Sign in as Jithin Raj V P</div>
-                  <div className="text-[10px] text-zinc-500 font-mono">jithin.dme@astrivix.in</div>
-                </div>
-              </div>
-              <span className="text-[11px] font-mono text-emerald-600 font-bold group-hover:translate-x-1 transition">
-                Enter →
-              </span>
-            </button>
-
-            {/* Google Login as Founders (pixeljunkiestudios.in@gmail.com) */}
-            <div className="p-3 rounded-2xl bg-black/60 border border-white/10 space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono text-zinc-400">
-                <div className="flex items-center gap-2 text-white font-bold">
-                  <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                  </svg>
-                  <span>Founders Login (pixeljunkiestudios.in@gmail.com)</span>
-                </div>
-                <span className="text-[10px] text-zinc-500 font-mono">Select Profile:</span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => handleFounderGoogleLogin('romy')}
-                  className="py-2.5 px-3 rounded-xl bg-sky-400 hover:bg-sky-300 text-black font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  <span>Enter as Romy (Ops)</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleFounderGoogleLogin('akshay')}
-                  className="py-2.5 px-3 rounded-xl bg-lime-400 hover:bg-lime-300 text-black font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  <span>Enter as Akshay (BDM)</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Always Remember Me Toggle */}
-          <div className="flex items-center gap-2.5 pt-1 text-xs font-mono text-zinc-400">
-            <input
-              type="checkbox"
-              id="rememberMe"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 rounded bg-black/60 border border-white/20 text-emerald-500 focus:ring-0 cursor-pointer"
-            />
-            <label htmlFor="rememberMe" className="cursor-pointer select-none">
-              Always keep me logged in on this browser (Never ask again)
-            </label>
-          </div>
-
-          {/* Footer note */}
-          <div className="pt-2 border-t border-white/[0.06] text-center">
-            <span className="text-[11px] text-zinc-500 font-mono flex items-center justify-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Astrivix Client Acquisition Team · Data Persisted Locally</span>
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white text-[10px] font-mono font-semibold uppercase tracking-wider">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              D1 Auth
             </span>
           </div>
 
+          <div className="p-6 sm:p-8 space-y-6">
+            {/* Step 1: Workspace Department */}
+            <div className="space-y-2.5">
+              <label className="text-[11px] font-mono text-[#64748b] block font-semibold uppercase tracking-wider">
+                1. Workspace Department
+              </label>
+
+              <div className="grid grid-cols-1 gap-2">
+                {TEAMS.map((team) => {
+                  const Icon = team.icon;
+                  const isSelected = selectedTeam === team.id;
+                  return (
+                    <button
+                      type="button"
+                      key={team.id}
+                      onClick={() => handleSelectTeam(team.id, team.active)}
+                      className={`w-full text-left p-3.5 rounded-2xl border transition flex items-center justify-between cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#f8fafc] border-[#0f172a] text-[#0f172a] shadow-sm'
+                          : team.active
+                          ? 'bg-[#ffffff] border-slate-900/[0.08] hover:border-slate-900/20 text-[#475569]'
+                          : 'bg-[#f8fafc] border-slate-900/[0.06] opacity-65 text-[#64748b]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                            isSelected
+                              ? 'bg-[#0f172a] text-white'
+                              : 'bg-[#f1f5f9] text-[#475569]'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#0f172a] flex items-center gap-2">
+                            <span className="truncate">{team.name}</span>
+                            <span
+                              className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold shrink-0 ${
+                                team.active ? 'badge-emerald' : 'soft-pill-badge'
+                              }`}
+                            >
+                              {team.active ? 'Active' : 'Provisioning'}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-[#64748b] truncate mt-0.5">
+                            {team.desc}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="w-4 h-4 rounded-full border border-slate-900/25 flex items-center justify-center shrink-0 ml-2">
+                        {isSelected && <div className="w-2 h-2 rounded-full bg-[#0f172a]" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Error Alert */}
+            {errorMsg && (
+              <div
+                role="alert"
+                className="p-3.5 rounded-2xl badge-rose text-xs flex items-start gap-2.5"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span className="font-medium leading-relaxed">{errorMsg}</span>
+              </div>
+            )}
+
+            {/* Step 2: Credential Sign-In */}
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="text-[11px] font-mono text-[#64748b] font-semibold uppercase tracking-wider">
+                2. Credential Sign-In
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="astrivix-identifier"
+                  className="text-xs font-semibold text-[#475569] block"
+                >
+                  Employee ID or Corporate Email
+                </label>
+                <div className="relative flex items-center">
+                  <User className="w-4 h-4 text-[#64748b] absolute left-3.5 pointer-events-none" />
+                  <input
+                    id="astrivix-identifier"
+                    name="identifier"
+                    type="text"
+                    autoComplete="username"
+                    required
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="e.g., 007, AST-001, or name@astrivix.in"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#f8fafc] border border-slate-900/[0.12] text-sm text-[#0f172a] placeholder-[#64748b]/70 focus:outline-none focus:border-[#0f172a] focus:bg-[#ffffff] transition"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="astrivix-password"
+                  className="text-xs font-semibold text-[#475569] block"
+                >
+                  Password
+                </label>
+                <div className="relative flex items-center">
+                  <Lock className="w-4 h-4 text-[#64748b] absolute left-3.5 pointer-events-none" />
+                  <input
+                    id="astrivix-password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter workspace password"
+                    className="w-full pl-10 pr-11 py-2.5 rounded-2xl bg-[#f8fafc] border border-slate-900/[0.12] text-sm text-[#0f172a] placeholder-[#64748b]/70 focus:outline-none focus:border-[#0f172a] focus:bg-[#ffffff] transition"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 p-1 text-[#64748b] hover:text-[#0f172a] transition cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full btn-black-pill py-3 text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+              >
+                <span>{isSubmitting ? 'Authenticating Session...' : 'Sign In to Workspace'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+
+            <div className="pt-3 border-t border-slate-900/[0.08] flex items-center justify-between text-[11px] text-[#64748b] font-mono">
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#065f46]" />
+                <span>HttpOnly Session Security</span>
+              </span>
+              <span>Astrivix Corp.</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>

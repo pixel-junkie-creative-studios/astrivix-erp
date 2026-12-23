@@ -1,4 +1,4 @@
-import {
+import type {
   UserProfile,
   ApprovalRequest,
   DailyDropReport,
@@ -13,7 +13,7 @@ import {
   WorkSubmission,
   CustomerRecord,
   InvoiceRecord,
-} from '@/types';
+} from '../types';
 
 export const FOUNDER_CONFIG = {
   name: 'Romy Roy & Akshay Kamal',
@@ -47,11 +47,10 @@ export const INITIAL_USERS: UserProfile[] = [
     status: 'approved',
     joinedAt: '2026-02-10',
     clockedIn: true,
-    clockInTime: '09:30 AM',
+    clockInTime: '2026-12-16T04:00:00.000Z',
     department: 'Operations & Client Delivery',
     isVerified: true,
     isCoFounder: true,
-    password: 'astrivix@007',
   },
   {
     id: 'user-akshay',
@@ -65,11 +64,10 @@ export const INITIAL_USERS: UserProfile[] = [
     status: 'approved',
     joinedAt: '2026-02-15',
     clockedIn: true,
-    clockInTime: '09:30 AM',
+    clockInTime: '2026-12-16T04:00:00.000Z',
     department: 'Growth & Client Acquisition',
     isVerified: true,
     isCoFounder: true,
-    password: 'astrivix@003',
   },
   {
     id: 'user-ast-001',
@@ -88,7 +86,6 @@ export const INITIAL_USERS: UserProfile[] = [
     isVerified: true,
     isCoFounder: false,
     supervisorId: 'user-akshay',
-    password: 'astrivix@ast001',
   },
   {
     id: 'user-ast-002',
@@ -107,7 +104,6 @@ export const INITIAL_USERS: UserProfile[] = [
     isVerified: true,
     isCoFounder: false,
     supervisorId: 'user-akshay',
-    password: 'astrivix@ast002',
   },
   {
     id: 'user-ast-003',
@@ -126,7 +122,6 @@ export const INITIAL_USERS: UserProfile[] = [
     isVerified: true,
     isCoFounder: false,
     supervisorId: 'user-akshay',
-    password: 'astrivix@ast003',
   },
 ];
 
@@ -137,8 +132,8 @@ export const INITIAL_TEAM_INVITES: TeamInvite[] = [
     name: 'Akshay Kamal',
     email: 'akshay.bde@astrivix.in',
     employeeId: '003',
-    role: 'bdm',
-    designation: 'Head of Growth',
+    role: 'founder',
+    designation: 'Co-Founder & Head of Growth',
     inviteCode: 'AX-003-AKSHAY',
     inviteLink: 'https://astrivix.in/verify?code=AX-003-AKSHAY',
     status: 'verified',
@@ -149,8 +144,8 @@ export const INITIAL_TEAM_INVITES: TeamInvite[] = [
     name: 'Romy Roy',
     email: 'romy.ops@astrivix.in',
     employeeId: '007',
-    role: 'operations',
-    designation: 'Head of Operations',
+    role: 'founder',
+    designation: 'Co-Founder & Head of Operations',
     inviteCode: 'AX-007-ROMY',
     inviteLink: 'https://astrivix.in/verify?code=AX-007-ROMY',
     status: 'verified',
@@ -167,7 +162,7 @@ export const INITIAL_DAILY_DROPS: DailyDropReport[] = [
     userName: 'Akshay Kamal',
     role: 'bdm',
     department: 'Growth & Client Acquisition',
-    timestamp: 'Today, 04:00 PM',
+    timestamp: '2026-12-16T10:30:00.000Z',
     wins: 'Reviewed DDCC Clinic lead funnel and finalized D4 Princess Tower ₹20,000 monthly retainer scope.',
     blockers: 'None.',
     planTomorrow: 'Review Munavar & Chithra intern submissions and Peekaboo ad hooks.',
@@ -180,7 +175,7 @@ export const INITIAL_DAILY_DROPS: DailyDropReport[] = [
     userName: 'Romy Roy',
     role: 'operations',
     department: 'Operations & Client Delivery',
-    timestamp: 'Today, 04:00 PM',
+    timestamp: '2026-12-16T10:30:00.000Z',
     wins: 'Aligned November client deliverables across DDCC Clinic, D4 Princess Tower, and Peekaboo.',
     blockers: 'None.',
     planTomorrow: 'Audit marketing team active hours and deliverable approvals.',
@@ -201,7 +196,7 @@ export const INITIAL_MEMOS: DirectMemo[] = [
     subject: 'D4 Princess Tower & DDCC Clinic Q4 Campaign Scope',
     details: 'Confirmed ₹20,000 retainer for D4 Princess Tower and active lead gen deliverables for DDCC Clinic.',
     status: 'approved',
-    createdAt: 'Today, 11:30 AM',
+    createdAt: '2026-12-16T06:00:00.000Z',
   },
 ];
 
@@ -212,7 +207,7 @@ export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [
     senderName: 'Akshay Kamal',
     senderRole: 'founder',
     senderIcon: 'growth',
-    timestamp: '09:35 AM',
+    timestamp: '2026-12-16T04:05:00.000Z',
     text: 'Good morning team. Shift starts at 9:30 AM — let us focus on DDCC Clinic lead gen, D4 Princess Tower reels, and Peekaboo hooks before 4:00 PM wrap.',
     channelId: 'general-strategy',
   },
@@ -222,7 +217,7 @@ export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [
     senderName: 'Romy Roy',
     senderRole: 'founder',
     senderIcon: 'advisory',
-    timestamp: '09:40 AM',
+    timestamp: '2026-12-16T04:10:00.000Z',
     text: 'Operations is synced. Interns and Marketing Executives, please log in and submit your deliverables before 4:00 PM.',
     channelId: 'general-strategy',
   },
@@ -232,7 +227,7 @@ export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [
     senderName: 'Anandhu A',
     senderRole: 'marketing_exec',
     senderIcon: 'marketing',
-    timestamp: '11:15 AM',
+    timestamp: '2026-12-16T05:45:00.000Z',
     text: 'Uploaded the D4 Princess Tower and Peekaboo ad hooks batch for Head of Growth review.',
     channelId: 'interns-marketing',
   },
@@ -479,7 +474,7 @@ export const INITIAL_OBJECTIVES: TeamObjective[] = [
     supervisorName: 'Akshay Kamal',
     dueDate: '2026-12-16',
     status: 'in_progress',
-    createdAt: 'Today, 10:15 AM',
+    createdAt: '2026-12-16T04:45:00.000Z',
   },
   {
     id: 'obj-2',
@@ -491,7 +486,7 @@ export const INITIAL_OBJECTIVES: TeamObjective[] = [
     supervisorName: 'Akshay Kamal',
     dueDate: '2026-12-15',
     status: 'submitted',
-    createdAt: 'Yesterday, 02:30 PM',
+    createdAt: '2026-12-15T09:00:00.000Z',
   },
 ];
 
@@ -507,6 +502,6 @@ export const INITIAL_SUBMISSIONS: WorkSubmission[] = [
     deliverableUrl: 'https://drive.astrivix.in/creatives/nov-batch-1',
     notes: 'Prepared 3 lead gen ad scripts and creative briefs for Akshay review.',
     status: 'pending',
-    submittedAt: 'Today, 11:40 AM',
+    submittedAt: '2026-12-16T06:10:00.000Z',
   },
 ];

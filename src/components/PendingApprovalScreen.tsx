@@ -1,94 +1,115 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useErp } from '@/lib/store';
-import { AVAILABLE_AVATARS, FOUNDER_CONFIG } from '@/lib/constants';
-import {
-  Shield,
-  Clock,
-  ArrowRight,
-  RefreshCw,
-  Lock,
-} from 'lucide-react';
+import { FOUNDER_CONFIG } from '@/lib/constants';
+import { AstrivixMark } from '@/components/brand/AstrivixMark';
+import { Lock, LogOut, RefreshCw, Shield } from 'lucide-react';
 
 export const PendingApprovalScreen: React.FC = () => {
-  const { currentUser, approvalRequests, switchUser } = useErp();
+  const { currentUser, logout } = useErp();
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const currentAvatar = AVAILABLE_AVATARS.find((a) => a.id === currentUser.avatarIcon) || AVAILABLE_AVATARS[0];
-  const pendingReq = approvalRequests.find(
-    (r) => r.userId === currentUser.id || r.applicantEmail === currentUser.email
-  );
+  const initials = (currentUser.name || 'AX')
+    .replace(/\[\d+\]/g, '')
+    .trim()
+    .split(/\s+/)
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+  const isRejected = currentUser.status === 'rejected';
+
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    window.location.reload();
+  };
 
   return (
-    <div className="min-h-[75vh] flex items-center justify-center p-4 font-sans">
-      <div className="relative w-full max-w-xl rounded-[28px] bg-[#14171f] border border-white/[0.08] p-8 shadow-2xl">
-        <div className="text-center space-y-6">
-          {/* Status Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#a3e635]/15 border border-[#a3e635]/30 text-[#a3e635] text-xs font-mono font-bold">
-            <Lock className="w-3.5 h-3.5" />
-            <span>PENDING FOUNDER APPROVAL</span>
+    <div className="min-h-screen w-full bg-[#eaedf2] text-[#0f172a] flex items-center justify-center p-4 font-sans">
+      <div className="w-full max-w-xl rounded-[28px] bg-[#ffffff] border border-slate-900/[0.08] p-8 shadow-[0_20px_60px_rgba(15,23,42,0.06)] space-y-6">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-900/[0.08]">
+          <AstrivixMark variant="lockup" tone="ceramic" size={32} />
+          <span
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold uppercase ${
+              isRejected ? 'badge-rose' : 'badge-amber'
+            }`}
+          >
+            <Lock className="w-3 h-3" />
+            <span>{isRejected ? 'ACCESS DECLINED' : 'PENDING FOUNDER APPROVAL'}</span>
+          </span>
+        </div>
+
+        <div className="flex flex-col items-center text-center pt-1">
+          <div className="w-16 h-16 rounded-full bg-[#0f172a] text-white flex items-center justify-center text-base font-bold font-mono shadow-sm">
+            {initials || 'AX'}
+          </div>
+          <h2 className="text-lg font-extrabold text-[#0f172a] mt-3 tracking-tight">
+            {currentUser.name || 'Workspace Member'}
+          </h2>
+          <div className="flex items-center gap-2 mt-1 font-mono text-xs text-[#64748b] flex-wrap justify-center">
+            <span>{currentUser.email || currentUser.employeeId}</span>
+            <span>•</span>
+            <span className="text-[#0f172a] uppercase font-bold">
+              Role: {currentUser.role}
+            </span>
+          </div>
+        </div>
+
+        <div className="p-5 rounded-2xl bg-[#f8fafc] border border-slate-900/[0.08] text-left text-xs space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-xl bg-[#0f172a] text-white flex items-center justify-center shrink-0 mt-0.5">
+              <Shield className="w-4 h-4" />
+            </div>
+            <div className="space-y-1">
+              <div className="font-bold text-[#0f172a]">
+                {isRejected ? 'Account Access Suspended' : 'Awaiting Executive Authorization'}
+              </div>
+              <p className="text-[#475569] leading-relaxed">
+                {isRejected
+                  ? `Your workspace account is currently declined. Contact ${FOUNDER_CONFIG.name} (${FOUNDER_CONFIG.email}) for access updates.`
+                  : `Your account is registered and awaiting Founder approval from ${FOUNDER_CONFIG.name} (${FOUNDER_CONFIG.email}). Workspace telemetry remains locked until approved.`}
+              </p>
+            </div>
           </div>
 
-          {/* Profile Card */}
-          <div className="flex flex-col items-center justify-center pt-2">
-            <div className="w-16 h-16 rounded-full bg-[#1e2330] border-2 border-[#a3e635]/40 flex items-center justify-center text-sm font-bold text-[#a3e635] font-mono shadow-inner">
-              {currentUser.name ? currentUser.name.replace(/\[\d+\]/g, '').trim().split(/\s+/).map((n) => n[0]).slice(0, 2).join('').toUpperCase() : currentAvatar.symbol}
+          <div className="p-3.5 rounded-xl bg-[#ffffff] border border-slate-900/[0.08] text-[11px] text-[#475569] space-y-1 font-mono">
+            <div>
+              <span className="text-[#64748b]">Employee ID:</span>{' '}
+              <strong className="text-[#0f172a]">{currentUser.employeeId || 'Pending'}</strong>
             </div>
-
-            <h2 className="text-lg font-bold text-white mt-3 tracking-tight">
-              {currentUser.name}
-            </h2>
-            <div className="flex items-center gap-2 mt-1 font-mono text-xs text-[#848e9f]">
-              <span>{currentUser.email}</span>
-              <span>•</span>
-              <span className="text-[#a3e635] uppercase font-bold">
-                Requested Role: {currentUser.role}
+            <div>
+              <span className="text-[#64748b]">Approver Desk:</span> {FOUNDER_CONFIG.email}
+            </div>
+            <div>
+              <span className="text-[#64748b]">Account Status:</span>{' '}
+              <span className="uppercase font-bold text-[#0f172a]">
+                {currentUser.status.replace('_', ' ')}
               </span>
             </div>
           </div>
+        </div>
 
-          {/* Status Notice */}
-          <div className="p-5 rounded-2xl bg-[#0b0d11] border border-white/[0.06] text-left text-xs space-y-3 font-mono">
-            <div className="flex items-start gap-3">
-              <div className="w-7 h-7 rounded-full bg-[#a3e635]/15 text-[#a3e635] flex items-center justify-center shrink-0 mt-0.5">
-                <Shield className="w-3.5 h-3.5" />
-              </div>
-              <div className="space-y-1">
-                <div className="font-bold text-white">
-                  Waiting for Approval
-                </div>
-                <p className="text-[#cbd5e1] leading-relaxed text-xs font-sans">
-                  Your request has been received. Founder <strong className="text-white">{FOUNDER_CONFIG.name}</strong> ({FOUNDER_CONFIG.email}) will review and approve your account.
-                </p>
-              </div>
-            </div>
+        <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3 text-xs">
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="w-full sm:w-auto btn-black-pill px-5 py-2.5 flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span>Refresh Status</span>
+          </button>
 
-            {/* Notification Audit Log */}
-            <div className="p-3 rounded-xl bg-[#14171f] border border-white/[0.05] text-[11px] text-[#848e9f] space-y-1 font-mono">
-              <div><span className="text-[#545c6b]">Sent To:</span> {FOUNDER_CONFIG.email} ({FOUNDER_CONFIG.name})</div>
-              <div><span className="text-[#545c6b]">Role:</span> {currentUser.name} ({currentUser.role.toUpperCase()})</div>
-              <div><span className="text-[#545c6b]">Status:</span> Awaiting Founder Review</div>
-            </div>
-          </div>
-
-          {/* Action to switch to founder in demo */}
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3 font-mono text-xs">
-            <button
-              onClick={() => switchUser('user-founder')}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#a3e635] hover:bg-[#bef264] text-black font-bold transition flex items-center justify-center gap-2 shadow-lg shadow-[#a3e635]/20"
-            >
-              <span>Switch to Founder to Approve</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              onClick={() => window.location.reload()}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] text-[#cbd5e1] hover:text-white border border-white/[0.08] transition flex items-center justify-center gap-2"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Refresh Status</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => void logout()}
+            className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#f1f5f9] hover:bg-slate-200 text-[#0f172a] border border-slate-900/[0.08] font-semibold transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </div>
     </div>

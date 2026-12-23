@@ -27,9 +27,20 @@ export interface UserProfile {
   department: string;
   isVerified?: boolean;
   isCoFounder?: boolean;
-  password?: string;
   supervisorId?: string;
   phone?: string;
+}
+
+export interface StaffDirectoryEntry {
+  id: string;
+  employeeId: string;
+  name: string;
+  role: Role;
+  designation: string;
+  department: string;
+  avatarIcon: string;
+  supervisorId?: string;
+  clockedIn: boolean;
 }
 
 export interface TeamInvite {
@@ -71,6 +82,8 @@ export interface AttendanceRecord {
   clockOut?: string;
   status: 'on_duty' | 'clocked_out' | 'break';
   workSessionMinutes?: number;
+  lateEntry?: boolean;
+  earlyExit?: boolean;
 }
 
 export interface DailyDropReport {

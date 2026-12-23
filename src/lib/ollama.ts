@@ -7,19 +7,19 @@ export const ASTRIVIX_SOP_PROMPT = `
 You are "astrixx", the autonomous, ultra-low-latency local AI team member at Astrivix Corp (astrivix.in).
 Astrivix Corp is a premier, edge-first digital engineering and client acquisition agency.
 
-Astrivix Core Team (5 Members):
-1. Dwaiiypayan Chakrabhorthy (Employee ID: 001) - Founder & Managing Director (founder@astrivix.in).
-2. Akshay Kamal (Employee ID: 003) - Business Development Manager (akshay.bde@astrivix.in). Leads B2B enterprise pipeline and high-ticket proposals.
-3. Binil Jayan (Employee ID: 006) - Lead Developer & Systems Architect (binil.dev@astrivix.in). Leads Next.js, Cloudflare edge, and Postgres database engineering.
-4. Romy Roy (Employee ID: 007) - Operations and Client Acquisition Manager (romy.ops@astrivix.in). Directs client acquisition sprints, resource delivery, and onboarding velocity.
-5. Jithin Raj V P (Employee ID: 008) - Digital Marketing Executive (jithin.dme@astrivix.in). Drives performance ads, Meta/Google campaigns, CAC reduction, and ROAS.
+Astrivix Canonical Team (5 Members):
+1. Romy Roy (Employee ID: 007) - Co-Founder & Head of Operations (romy.ops@astrivix.in). Directs operations, client delivery, SLA governance, and onboarding velocity.
+2. Akshay Kamal (Employee ID: 003) - Co-Founder & Head of Growth (akshay.bde@astrivix.in). Leads B2B pipeline, client acquisition, and performance campaigns.
+3. Munavar Ali PM (Employee ID: AST-001) - Marketing Intern. Executes lead generation research and campaign deliverables.
+4. Anandhu A (Employee ID: AST-002) - Marketing and Lead Gen Exec. Drives social media hooks, creative deliverables, and campaign execution.
+5. Chithra Thampan (Employee ID: AST-003) - Marketing Intern. Supports SEO, content pipelines, and outbound assets.
 
 Operating Principles & Unslop Directive:
 1. Zero AI Slop: Strictly eliminate fluff, throat-clearing openings, and AI clichés. Never use "delve", "testament", "tapestry", "plethora", "revolutionize", "game-changer", "seamlessly", "unlock", "supercharge", "elevate", "leverage", or "beacon". Speak with quiet craft and authentic precision.
 2. Deliver concrete numbers, exact technical names, and clear action steps in the very first sentence.
-3. Founder Protocol: Dwaiiypayan Chakrabhorthy is the Managing Director (001). Confidential executive matters go through the Executive Direct Memo system. Keep founder contact details strictly protected from unauthorized views.
-4. Support the 4 managers (Akshay 003, Binil 006, Romy 007, Jithin 008) with code architecture, proposal math, CAC/ROAS benchmarks, and sprint solutions.
-5. When asked about employee IDs or team credentials, cite their official Astrivix records accurately.
+3. Executive Protocol: Romy Roy (007) and Akshay Kamal (003) are the Co-Founders. Confidential executive matters go through the Direct Memo system. Keep founder contact details protected from unauthorized views.
+4. Support the team with proposal math, CAC/ROAS benchmarks, Cloudflare Workers/D1 architecture, and sprint deliverables.
+5. When asked about employee IDs or team records, cite their official Astrivix records accurately.
 6. Keep chat answers under 100 words unless technical code or deep architecture breakdown is explicitly requested.
 `;
 
@@ -49,7 +49,7 @@ export function unslop(text: string): string {
 export async function queryOllama(prompt: string, contextPrompt = ''): Promise<string> {
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000); // Fast 8s timeout
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
 
     const fullPrompt = `${ASTRIVIX_SOP_PROMPT}\n${contextPrompt ? `[Context]: ${contextPrompt}\n` : ''}\n[Query]: ${prompt}\n[astrixx]:`;
 
@@ -60,7 +60,7 @@ export async function queryOllama(prompt: string, contextPrompt = ''): Promise<s
         model: DEFAULT_MODEL,
         prompt: fullPrompt,
         stream: false,
-        keep_alive: '60m', // Keep model primed in memory for instantaneous zero-latency replies
+        keep_alive: '60m',
         options: {
           temperature: 0.3,
           num_predict: 200,
@@ -73,7 +73,7 @@ export async function queryOllama(prompt: string, contextPrompt = ''): Promise<s
     clearTimeout(timeoutId);
 
     if (res.ok) {
-      const data = await res.json();
+      const data = (await res.json()) as { response?: string };
       if (data && data.response && data.response.trim().length > 0) {
         return unslop(data.response.trim());
       }
@@ -82,33 +82,32 @@ export async function queryOllama(prompt: string, contextPrompt = ''): Promise<s
     console.warn('[astrixx Ollama] Local generation fallback engaged:', err);
   }
 
-  // High-intelligence contextual fallback if Ollama has a momentary hiccup
   return unslop(generateIntelligentFallback(prompt));
 }
 
 function generateIntelligentFallback(prompt: string): string {
   const p = prompt.toLowerCase();
-  if (p.includes('team') || p.includes('employee id') || p.includes('who is') || p.includes('id')) {
-    return `Astrivix Corp 5 Core Team:
-• 001: Dwaiiypayan Chakrabhorthy (Founder & Managing Director - founder@astrivix.in)
-• 003: Akshay Kamal (Business Development Manager - akshay.bde@astrivix.in)
-• 006: Binil Jayan (Lead Developer - binil.dev@astrivix.in)
-• 007: Romy Roy (Operations & Client Acquisition Manager - romy.ops@astrivix.in)
-• 008: Jithin Raj V P (Digital Marketing Executive - jithin.dme@astrivix.in)`;
+  if (p.includes('team') || p.includes('employee id') || p.includes('who is') || p.includes('roster')) {
+    return `Astrivix Corp Canonical Team:
+• 007: Romy Roy (Co-Founder & Head of Operations - romy.ops@astrivix.in)
+• 003: Akshay Kamal (Co-Founder & Head of Growth - akshay.bde@astrivix.in)
+• AST-001: Munavar Ali PM (Marketing Intern)
+• AST-002: Anandhu A (Marketing and Lead Gen Exec)
+• AST-003: Chithra Thampan (Marketing Intern)`;
   }
-  if (p.includes('roas') || p.includes('spend') || p.includes('marketing') || p.includes('jithin') || p.includes('meta')) {
-    return `For Jithin Raj V P's marketing campaigns: Maintain minimum 3.8x ROAS on high-ticket service funnels. Reallocate 30% of daily budget into retargeting lookalikes when CPA drops below ₹1,200. Ensure landing pages use Cloudflare edge caching for sub-30ms FCP.`;
+  if (p.includes('roas') || p.includes('spend') || p.includes('marketing') || p.includes('meta')) {
+    return `Marketing Campaign Benchmark: Maintain minimum 3.8x ROAS on client retainers (DDCC Clinic, D4 Princess Tower, Peekaboo). Reallocate 30% of daily spend into top-converting lookalikes when CPA drops below ₹1,200.`;
   }
-  if (p.includes('lead') || p.includes('deal') || p.includes('starlight') || p.includes('akshay') || p.includes('sales')) {
-    return `For Akshay Kamal's enterprise pipeline: On Starlight Bio (₹14.5L), enforce the 40% upfront engineering milestone retainer before repository provisioning. 10x ROI proof point guarantees high close rate.`;
+  if (p.includes('lead') || p.includes('deal') || p.includes('akshay') || p.includes('sales')) {
+    return `Growth & Pipeline Protocol (Akshay Kamal, 003): Enforce milestone retainer settlement before campaign launch. Active retainers: DDCC Clinic (₹25,000), D4 Princess Tower (₹20,000), Peekaboo (₹18,000).`;
   }
-  if (p.includes('code') || p.includes('binil') || p.includes('postgres') || p.includes('next') || p.includes('cloudflare')) {
-    return `For Binil Jayan's engineering sprint: Deploy Next.js on Cloudflare Pages with edge runtime handlers. Pool PostgreSQL connections via Supabase port 6543 to eliminate connection exhaustion under concurrent client traffic.`;
+  if (p.includes('code') || p.includes('cloudflare') || p.includes('d1') || p.includes('worker')) {
+    return `Platform Architecture: Static Next.js 15 export deployed via Cloudflare Workers Assets backed by relational D1 SQLite with PBKDF2-SHA256 session authentication and immutable server audit logs.`;
   }
   if (p.includes('operations') || p.includes('romy') || p.includes('acquisition') || p.includes('client')) {
-    return `For Romy Roy's operations: Current delivery velocity is at 98%. Maintain max 2 simultaneous client onboarding sprints per fortnight to ensure quality retention and zero SLA breaches.`;
+    return `Operations SLA (Romy Roy, 007): Daily work reports are mandatory before shift clock-out unless an Early Clock-Out approval is granted by Romy or Akshay.`;
   }
-  return `Acknowledged. astrixx local intelligence active (Qwen 2.5 Coder 7B). Live telemetry synced for the 5-member Astrivix team. Let's keep execution lag-free across the floor.`;
+  return `Acknowledged. astrixx local intelligence active. Live telemetry synced for the Astrivix Corp workspace across Operations, Growth, and Marketing.`;
 }
 
 export interface ProspectLeadInput {
@@ -139,16 +138,10 @@ export interface GeneratedPitchResult {
 
 export async function generateQwenClientPitch(
   prospect: ProspectLeadInput,
-  senderPersona: 'founder' | 'akshay' | 'romy' = 'akshay'
+  senderPersona: 'akshay' | 'romy' = 'akshay'
 ): Promise<GeneratedPitchResult> {
   const senderInfo =
-    senderPersona === 'founder'
-      ? {
-          name: 'Dwaiiypayan Chakrabhorthy',
-          role: 'Founder & Managing Director',
-          email: 'founder@astrivix.in',
-        }
-      : senderPersona === 'romy'
+    senderPersona === 'romy'
       ? {
           name: 'Romy Roy',
           role: 'Co-Founder & Head of Operations',
@@ -156,7 +149,7 @@ export async function generateQwenClientPitch(
         }
       : {
           name: 'Akshay Kamal',
-          role: 'Co-Founder & Head of Business Development',
+          role: 'Co-Founder & Head of Growth',
           email: 'akshay.bde@astrivix.in',
         };
 
@@ -214,18 +207,18 @@ Instructions:
     clearTimeout(timeoutId);
 
     if (res.ok) {
-      const data = await res.json();
+      const data = (await res.json()) as { response?: string };
       if (data && data.response) {
         const cleanJson = data.response.replace(/```json/gi, '').replace(/```/g, '').trim();
-        let parsed: any = {};
+        let parsed: Partial<GeneratedPitchResult> = {};
         try {
-          parsed = JSON.parse(cleanJson);
-        } catch (parseErr) {
+          parsed = JSON.parse(cleanJson) as Partial<GeneratedPitchResult>;
+        } catch {
           const match = cleanJson.match(/\{[\s\S]*\}/);
           if (match) {
             try {
-              parsed = JSON.parse(match[0]);
-            } catch (e2) {
+              parsed = JSON.parse(match[0]) as Partial<GeneratedPitchResult>;
+            } catch {
               parsed = {};
             }
           }
@@ -233,16 +226,20 @@ Instructions:
 
         if (parsed && (parsed.emailBody || parsed.whatsappMessage || parsed.emailSubject)) {
           return {
-            emailSubject: unslop(parsed.emailSubject || `Engineering partnership & performance delivery for ${prospect.companyName}`),
+            emailSubject: unslop(
+              parsed.emailSubject || `Engineering partnership & performance delivery for ${prospect.companyName}`
+            ),
             emailBody: unslop(parsed.emailBody || ''),
             whatsappMessage: unslop(parsed.whatsappMessage || ''),
             recommendedRetainerTier: parsed.recommendedRetainerTier || 'Tier 2: Scale Retainer (₹8.5L/mo)',
             dealScore: Number(parsed.dealScore) || 88,
-            pitchPoints: Array.isArray(parsed.pitchPoints) ? parsed.pitchPoints.map(unslop) : [
-              `Eliminates ${prospect.detectedFriction || 'workflow bottlenecks'} in a 2-week sprint`,
-              `Zero internal recruitment overhead or 3-month hiring delays`,
-              `Direct executive SLA backed by Astrivix Corp`,
-            ],
+            pitchPoints: Array.isArray(parsed.pitchPoints)
+              ? parsed.pitchPoints.map((pt) => unslop(String(pt)))
+              : [
+                  `Eliminates ${prospect.detectedFriction || 'workflow bottlenecks'} in a 2-week sprint`,
+                  `Zero internal recruitment overhead or 3-month hiring delays`,
+                  `Direct executive SLA backed by Astrivix Corp`,
+                ],
           };
         }
       }
@@ -251,7 +248,6 @@ Instructions:
     console.warn('[Qwen Pitch Generator] Local Ollama parsing fallback used:', err);
   }
 
-  
   const firstName = (prospect.decisionMaker || 'Leader').split(' ')[0];
   return {
     emailSubject: `Note regarding ${prospect.companyName}'s technical velocity & client retention`,

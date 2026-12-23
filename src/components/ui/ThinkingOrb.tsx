@@ -18,49 +18,48 @@ export function ThinkingOrb({
   className = "",
   showLabel = false,
 }: ThinkingOrbProps) {
-  // Configs based on libraries.dev design shown in anaav.y reel
   const config = {
     idle: {
-      color1: "#a3e635",
-      color2: "#22c55e",
+      color1: "#0f172a",
+      color2: "#475569",
       label: "Ready",
       speed: 6,
       scalePulse: [1, 1.05, 1],
     },
     listening: {
-      color1: "#06b6d4",
+      color1: "#1e40af",
       color2: "#3b82f6",
       label: "Agent listening...",
       speed: 2,
-      scalePulse: [1, 1.25, 0.95, 1.1, 1],
+      scalePulse: [1, 1.2, 0.95, 1.08, 1],
     },
     searching: {
-      color1: "#f59e0b",
-      color2: "#ec4899",
+      color1: "#92400e",
+      color2: "#d97706",
       label: "Searching...",
       speed: 1.5,
-      scalePulse: [1, 1.15, 0.9, 1],
+      scalePulse: [1, 1.15, 0.92, 1],
     },
     thinking: {
-      color1: "#a855f7",
-      color2: "#6366f1",
+      color1: "#334155",
+      color2: "#64748b",
       label: "Thinking...",
       speed: 3,
-      scalePulse: [1, 1.2, 0.9, 1.15, 1],
+      scalePulse: [1, 1.16, 0.92, 1.1, 1],
     },
     solving: {
-      color1: "#10b981",
-      color2: "#a3e635",
+      color1: "#065f46",
+      color2: "#059669",
       label: "Solving...",
       speed: 1.8,
-      scalePulse: [0.95, 1.15, 0.95],
+      scalePulse: [0.95, 1.12, 0.95],
     },
     working: {
-      color1: "#e11d48",
-      color2: "#f97316",
+      color1: "#9f1239",
+      color2: "#be123c",
       label: "Working...",
       speed: 1.2,
-      scalePulse: [1, 1.25, 0.85, 1],
+      scalePulse: [1, 1.2, 0.9, 1],
     },
   }[state];
 
@@ -70,15 +69,15 @@ export function ThinkingOrb({
         className="relative flex items-center justify-center"
         style={{ width: size, height: size }}
       >
-        {/* Glow halo */}
+        {/* Subtle studio halo */}
         <motion.div
-          className="absolute inset-0 rounded-full blur-md opacity-60"
+          className="absolute inset-0 rounded-full blur-sm opacity-25"
           style={{
             background: `radial-gradient(circle, ${config.color1} 0%, ${config.color2} 70%, transparent 100%)`,
           }}
           animate={{
             scale: config.scalePulse,
-            opacity: [0.4, 0.8, 0.4],
+            opacity: [0.18, 0.32, 0.18],
           }}
           transition={{
             duration: config.speed,
@@ -87,9 +86,9 @@ export function ThinkingOrb({
           }}
         />
 
-        {/* Outer orbital rings */}
+        {/* Outer precision orbital ring */}
         <motion.div
-          className="absolute inset-0 rounded-full border border-white/20"
+          className="absolute inset-0 rounded-full border border-slate-900/15"
           animate={{ rotate: 360 }}
           transition={{
             duration: config.speed * 2,
@@ -103,17 +102,17 @@ export function ThinkingOrb({
           />
         </motion.div>
 
-        {/* Core sphere */}
+        {/* Core ceramic sphere */}
         <motion.div
-          className="relative rounded-full shadow-inner overflow-hidden"
+          className="relative rounded-full shadow-inner overflow-hidden border border-slate-900/10"
           style={{
             width: size * 0.72,
             height: size * 0.72,
-            background: `radial-gradient(circle at 35% 35%, #ffffff 0%, ${config.color1} 40%, ${config.color2} 80%, #050608 100%)`,
+            background: `radial-gradient(circle at 35% 35%, #f8fafc 0%, ${config.color2} 48%, ${config.color1} 100%)`,
           }}
           animate={{
             rotate: [0, 180, 360],
-            scale: [1, 1.08, 1],
+            scale: [1, 1.06, 1],
           }}
           transition={{
             duration: config.speed,
@@ -122,12 +121,12 @@ export function ThinkingOrb({
           }}
         >
           {/* Specular sheen */}
-          <div className="absolute top-0.5 left-1 w-2 h-1 bg-white/70 rounded-full blur-[0.5px] rotate-[-20deg]" />
+          <div className="absolute top-0.5 left-1 w-2 h-1 bg-white/80 rounded-full blur-[0.5px] rotate-[-20deg]" />
         </motion.div>
       </div>
 
       {showLabel && (
-        <span className="text-xs font-mono font-medium tracking-wide text-white/80">
+        <span className="text-xs font-mono font-medium tracking-wide text-[#475569]">
           {config.label}
         </span>
       )}

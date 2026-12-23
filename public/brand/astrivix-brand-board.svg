@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" fill="none" role="img" aria-label="Astrivix Corp. Daylight Studio Ceramic Brandkit Board">
+  <!-- Outer Studio Ceramic Canvas -->
+  <rect width="1200" height="800" fill="#eaedf2" />
+
+  <!-- Top Board Meta Header -->
+  <text x="48" y="44" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" font-weight="700" letter-spacing="0.16em">ASTRIVIX CORP. // BRAND SYSTEM v3.0</text>
+  <text x="1152" y="44" text-anchor="end" fill="#64748b" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" font-weight="600" letter-spacing="0.12em">DAYLIGHT STUDIO CERAMIC</text>
+
+  <!-- Panel 1: Logo Cover (Top-Left) -->
+  <rect x="48" y="68" width="352" height="332" rx="24" fill="#ffffff" stroke="#0f172a" stroke-opacity="0.08" />
+  <text x="76" y="102" fill="#64748b" font-family="ui-monospace, monospace" font-size="11" font-weight="600" letter-spacing="0.14em">01 / PRIMARY MARK</text>
+  <g transform="translate(172, 152) scale(1.625)">
+    <path d="M10 29V18C10 13.5817 13.5817 10 18 10H29" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
+    <path d="M54 35V46C54 50.4183 50.4183 54 46 54H35" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
+    <circle cx="49" cy="15" r="2.75" fill="#0f172a" opacity="0.35" />
+    <circle cx="15" cy="49" r="2.75" fill="#0f172a" opacity="0.35" />
+    <path d="M32 14L49 50H41L32 30.5L23 50H15L32 14Z" fill="#0f172a" />
+    <path d="M28.5 40.5H35.5L37.5 45H26.5L28.5 40.5Z" fill="#0f172a" />
+  </g>
+  <text x="224" y="308" text-anchor="middle" fill="#0f172a" font-family="ui-sans-serif, system-ui, sans-serif" font-size="24" font-weight="800" letter-spacing="0.16em">ASTRIVIX</text>
+  <text x="224" y="330" text-anchor="middle" fill="#64748b" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600" letter-spacing="0.2em">PRIVATE ENTERPRISE ERP</text>
+
+  <!-- Panel 2: Grid Construction (Top-Center) -->
+  <rect x="424" y="68" width="352" height="332" rx="24" fill="#f8fafc" stroke="#0f172a" stroke-opacity="0.08" />
+  <text x="452" y="102" fill="#64748b" font-family="ui-monospace, monospace" font-size="11" font-weight="600" letter-spacing="0.14em">02 / 64x64 CONSTRUCTION</text>
+  <g transform="translate(504, 134) scale(3)">
+    <rect x="0" y="0" width="64" height="64" stroke="#0f172a" stroke-opacity="0.1" stroke-width="0.4" />
+    <line x1="16" y1="0" x2="16" y2="64" stroke="#0f172a" stroke-opacity="0.08" stroke-width="0.35" stroke-dasharray="1.5 1.5" />
+    <line x1="32" y1="0" x2="32" y2="64" stroke="#0f172a" stroke-opacity="0.14" stroke-width="0.35" />
+    <line x1="48" y1="0" x2="48" y2="64" stroke="#0f172a" stroke-opacity="0.08" stroke-width="0.35" stroke-dasharray="1.5 1.5" />
+    <line x1="0" y1="16" x2="64" y2="16" stroke="#0f172a" stroke-opacity="0.08" stroke-width="0.35" stroke-dasharray="1.5 1.5" />
+    <line x1="0" y1="32" x2="64" y2="32" stroke="#0f172a" stroke-opacity="0.14" stroke-width="0.35" />
+    <line x1="0" y1="48" x2="64" y2="48" stroke="#0f172a" stroke-opacity="0.08" stroke-width="0.35" stroke-dasharray="1.5 1.5" />
+    <circle cx="32" cy="32" r="22" stroke="#3b82f6" stroke-opacity="0.28" stroke-width="0.4" stroke-dasharray="1.5 1.5" />
+    <path d="M10 29V18C10 13.5817 13.5817 10 18 10H29" stroke="#0f172a" stroke-width="4" stroke-linecap="round" stroke-opacity="0.3" />
+    <path d="M54 35V46C54 50.4183 50.4183 54 46 54H35" stroke="#0f172a" stroke-width="4" stroke-linecap="round" stroke-opacity="0.3" />
+    <path d="M32 14L49 50H41L32 30.5L23 50H15L32 14Z" stroke="#0f172a" stroke-width="0.7" fill="#0f172a" fill-opacity="0.08" />
+    <path d="M28.5 40.5H35.5L37.5 45H26.5L28.5 40.5Z" fill="#0f172a" fill-opacity="0.35" />
+  </g>
+  <text x="600" y="366" text-anchor="middle" fill="#475569" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">8-UNIT MODULAR GRID · 4PX CALIPER STROKE</text>
+
+  <!-- Panel 3: Ceramic Palette & Semantic Badges (Top-Right) -->
+  <rect x="800" y="68" width="352" height="332" rx="24" fill="#ffffff" stroke="#0f172a" stroke-opacity="0.08" />
+  <text x="828" y="102" fill="#64748b" font-family="ui-monospace, monospace" font-size="11" font-weight="600" letter-spacing="0.14em">03 / CERAMIC PALETTE</text>
+  <!-- Core Neutral Swatches -->
+  <rect x="828" y="128" width="66" height="58" rx="12" fill="#eaedf2" stroke="#0f172a" stroke-opacity="0.1" />
+  <text x="861" y="204" text-anchor="middle" fill="#475569" font-family="ui-monospace, monospace" font-size="10" font-weight="600">#EAEDF2</text>
+
+  <rect x="904" y="128" width="66" height="58" rx="12" fill="#f8fafc" stroke="#0f172a" stroke-opacity="0.1" />
+  <text x="937" y="204" text-anchor="middle" fill="#475569" font-family="ui-monospace, monospace" font-size="10" font-weight="600">#F8FAFC</text>
+
+  <rect x="980" y="128" width="66" height="58" rx="12" fill="#ffffff" stroke="#0f172a" stroke-opacity="0.14" />
+  <text x="1013" y="204" text-anchor="middle" fill="#475569" font-family="ui-monospace, monospace" font-size="10" font-weight="600">#FFFFFF</text>
+
+  <rect x="1056" y="128" width="66" height="58" rx="12" fill="#0f172a" />
+  <text x="1089" y="204" text-anchor="middle" fill="#0f172a" font-family="ui-monospace, monospace" font-size="10" font-weight="700">#0F172A</text>
+
+  <!-- Matte Semantic Chips -->
+  <text x="828" y="240" fill="#64748b" font-family="ui-monospace, monospace" font-size="10" font-weight="600" letter-spacing="0.12em">MATTE SEMANTIC TOKENS (ZERO NEON)</text>
+  <rect x="828" y="256" width="140" height="36" rx="10" fill="#ecfdf5" stroke="#065f46" stroke-opacity="0.15" />
+  <text x="898" y="278" text-anchor="middle" fill="#065f46" font-family="ui-monospace, monospace" font-size="11" font-weight="700">VERIFIED</text>
+
+  <rect x="982" y="256" width="140" height="36" rx="10" fill="#fffbeb" stroke="#92400e" stroke-opacity="0.15" />
+  <text x="1052" y="278" text-anchor="middle" fill="#92400e" font-family="ui-monospace, monospace" font-size="11" font-weight="700">PENDING</text>
+
+  <rect x="828" y="304" width="140" height="36" rx="10" fill="#fff1f2" stroke="#9f1239" stroke-opacity="0.15" />
+  <text x="898" y="326" text-anchor="middle" fill="#9f1239" font-family="ui-monospace, monospace" font-size="11" font-weight="700">RESTRICTED</text>
+
+  <rect x="982" y="304" width="140" height="36" rx="10" fill="#eff6ff" stroke="#1e40af" stroke-opacity="0.15" />
+  <text x="1052" y="326" text-anchor="middle" fill="#1e40af" font-family="ui-monospace, monospace" font-size="11" font-weight="700">ACTIVE SLA</text>
+
+  <!-- Panel 4: Brand Essence / Tagline (Bottom-Left) -->
+  <rect x="48" y="424" width="352" height="328" rx="24" fill="#0f172a" />
+  <text x="76" y="458" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="11" font-weight="600" letter-spacing="0.14em">04 / OBSIDIAN LOCKUP</text>
+  <g transform="translate(76, 512) scale(0.9)">
+    <path d="M10 29V18C10 13.5817 13.5817 10 18 10H29" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
+    <path d="M54 35V46C54 50.4183 50.4183 54 46 54H35" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
+    <path d="M32 14L49 50H41L32 30.5L23 50H15L32 14Z" fill="#ffffff" />
+    <path d="M28.5 40.5H35.5L37.5 45H26.5L28.5 40.5Z" fill="#ffffff" />
+  </g>
+  <text x="76" y="618" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="24" font-weight="800" letter-spacing="-0.02em">Clarity at every</text>
+  <text x="76" y="648" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="24" font-weight="800" letter-spacing="-0.02em">operational layer.</text>
+  <text x="76" y="710" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">APP ICON · FAVICON · ACTION PILL</text>
+
+  <!-- Panel 5: Typography Specimen (Bottom-Center) -->
+  <rect x="424" y="424" width="352" height="328" rx="24" fill="#ffffff" stroke="#0f172a" stroke-opacity="0.08" />
+  <text x="452" y="458" fill="#64748b" font-family="ui-monospace, monospace" font-size="11" font-weight="600" letter-spacing="0.14em">05 / TYPOGRAPHY</text>
+  <text x="452" y="544" fill="#0f172a" font-family="ui-sans-serif, system-ui, sans-serif" font-size="56" font-weight="800" letter-spacing="-0.03em">Aa Bb</text>
+  <text x="452" y="582" fill="#475569" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600">Geist Sans — Executive Display &amp; UI</text>
+  <line x1="452" y1="606" x2="748" y2="606" stroke="#0f172a" stroke-opacity="0.08" />
+  <text x="452" y="646" fill="#0f172a" font-family="ui-monospace, monospace" font-size="22" font-weight="700" letter-spacing="0.04em">0123456789 · AST-001</text>
+  <text x="452" y="676" fill="#64748b" font-family="ui-monospace, monospace" font-size="12" font-weight="500">Geist Mono — Tabular Ledgers &amp; Telemetry</text>
+  <text x="452" y="710" fill="#64748b" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">FONT-VARIANT-NUMERIC: TABULAR-NUMS</text>
+
+  <!-- Panel 6: Digital Touchpoint (Bottom-Right) -->
+  <rect x="800" y="424" width="352" height="328" rx="24" fill="#f8fafc" stroke="#0f172a" stroke-opacity="0.08" />
+  <text x="828" y="458" fill="#64748b" font-family="ui-monospace, monospace" font-size="11" font-weight="600" letter-spacing="0.14em">06 / DIGITAL TOUCHPOINT</text>
+  <!-- Mini Studio Card Preview -->
+  <rect x="828" y="484" width="296" height="224" rx="20" fill="#ffffff" stroke="#0f172a" stroke-opacity="0.08" />
+  <rect x="844" y="500" width="264" height="36" rx="10" fill="#f1f5f9" />
+  <circle cx="862" cy="518" r="4.5" fill="#0f172a" opacity="0.25" />
+  <rect x="876" y="514" width="96" height="8" rx="4" fill="#0f172a" opacity="0.14" />
+  <rect x="1032" y="507" width="64" height="22" rx="11" fill="#0f172a" />
+  <text x="1064" y="521" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700">SIGN IN</text>
+  <text x="848" y="574" fill="#64748b" font-family="ui-monospace, monospace" font-size="10" font-weight="600">MONTHLY SLA COMPLIANCE</text>
+  <text x="848" y="616" fill="#0f172a" font-family="ui-sans-serif, system-ui, sans-serif" font-size="34" font-weight="800">98.4%</text>
+  <rect x="848" y="640" width="256" height="8" rx="4" fill="#f1f5f9" />
+  <rect x="848" y="640" width="224" height="8" rx="4" fill="#0f172a" />
+  <text x="848" y="682" fill="#065f46" font-family="ui-monospace, monospace" font-size="10" font-weight="700">+4.2% VS PRIOR QUARTER</text>
+</svg>

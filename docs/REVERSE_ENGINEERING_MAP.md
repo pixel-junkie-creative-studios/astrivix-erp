@@ -1,54 +1,59 @@
 # Open-Source ERP Reverse-Engineering Map (`/reverse-engineer-anything` + `/rea-tool-design`)
 
-**Downloaded Reference Repositories:**
-1. `twentyhq/twenty` -> `C:\Users\romyr\.gemini\antigravity\scratch\opensource-erp-ref`
-2. `sarmakska/staff-portal` -> `C:\Users\romyr\.gemini\antigravity\scratch\opensource-refs\staff-portal`
-3. `horilla-opensource/horilla` -> `C:\Users\romyr\.gemini\antigravity\scratch\opensource-refs\horilla`
-4. `nocobase/nocobase` -> `C:\Users\romyr\.gemini\antigravity\scratch\opensource-refs\nocobase`
-5. `frappe/frappe_docker` -> `C:\Users\romyr\.gemini\antigravity\scratch\opensource-refs\frappe_docker`
-6. `frappe/erpnext` -> `C:\Users\romyr\.gemini\antigravity\scratch\opensource-refs\erpnext`
-7. `frappe/crm` -> `C:\Users\romyr\.gemini\antigravity\scratch\opensource-refs\crm`
-8. `frappe/hrms` -> `C:\Users\romyr\.gemini\antigravity\scratch\opensource-refs\hrms`
-9. `The-Commit-Company/Raven` -> `C:\Users\romyr\.gemini\antigravity\scratch\opensource-refs\Raven`
-10. `idurar/idurar-erp-crm` -> `C:\Users\romyr\.gemini\antigravity\scratch\opensource-refs\idurar-erp-crm`
-11. `frappe/skills` -> `C:\Users\romyr\.gemini\antigravity\scratch\opensource-refs\frappe-skills-official`
-12. `lubusIN/frappe-skills` -> `C:\Users\romyr\.gemini\antigravity\scratch\opensource-refs\frappe-skills-lubus`
+**Target Architecture:** `astrivix-erp` — Cloudflare Workers (`worker/**`) + D1 SQLite (`astrivix-erp-db`, `migrations/0002_relational_erp.sql`) + Static Next.js 15 Export (`./out`) in **Daylight Studio Ceramic** (`#eaedf2` / `#f8fafc` / `#ffffff` / `#0f172a`).  
+**Live REA Runtime Evidence IDs:**
+- **IDURAR API Network Capture:** `ev_90213fba0a9fa5c1973406b97f66bd06edb8dfee7a9da4ad4b0372966427fece` (`34` API transactions)
+- **Horilla Web/API Network Capture:** `ev_c2b26677575442b2e8cda88b055d4e49cc746cef4523e7b7d27cb40704ca42b4` (`98` HTTP transactions)
+- **Horilla SQLite Schema Snapshot (`482` tables):** `ev_615350aec6bc524bc91454a26dcd7652200ca0ff310ae7c2958d930792bb1a0a`
+- **Horilla `attendance_attendance` Snapshot:** `ev_c6e8a16f240e15b1d4b3eb5ad8151a5cccc281067f1954ec88ff44cc4b8e6156`
+- **Horilla `leave_historicalleaverequest` (`HorillaAuditLog`):** `ev_6e5f59b674716e3991d5f7bae3bfa6e2321ca2e85967669a139fc1a9c1e0bc06`
 
-## Feature Adaptation Matrix
+---
 
-| Reference Repo & Module | Reverse-Engineered Capability | Astrixx Implementation |
+## 1. End-to-End Feature, Schema & Workflow Adaptation Matrix
+
+| Observed Reference System & Module | Observed Runtime / Source Capability | `astrivix-erp` Target (`D1` / `Worker` / `Ceramic UI`) |
 |---|---|---|
-| `twentyhq/twenty` (`workspace-member`, `object-record`, `views`) | Dynamic member roster, custom CRM records, Kanban/list pipelines, full CRUD | `store.tsx` (`addTeamMember`, `updateTeamMember`, `deleteTeamMember`, `addCustomer`, `updateCustomer`, `deleteCustomer`, `addInvoice`, `updateInvoice`, `deleteInvoice`) |
-| `sarmakska/staff-portal` (`app`, `middleware`, `lib`) | Strict staff self-service isolation, role-gated login/logout, submission forms | `TeamSupervisionView.tsx` + `page.tsx` role gate (Interns & Marketing/Lead Gen Execs see ONLY their restricted workspace, objectives, submissions, and staff chat) |
-| `horilla-opensource/horilla` (`employee`, `pms`, `attendance`, `horilla_audit`) | Employee onboarding roster (`AST-001`..`AST-003`), OKRs/objectives, `HorillaAuditLog` / `HorillaAuditInfo` field-level history | `constants.ts` (official Astrixx Marketing & Lead Gen team) + `TeamObjective`, `WorkSubmission`, & `AuditLogEntry` audit trail |
-| `frappe/crm` (`crm_status_change_log`, `crm_deal`, `crm_lead`, `crm_service_level_agreement`) | Status transition duration logs (`from`, `to`, `from_date`, `to_date`, `duration`, `log_owner`), deal pipeline & SLA tracking | `AuditLogEntry` status/field transition logging in `store.tsx` + Deal Pipeline stage tracking |
-| `The-Commit-Company/Raven` (`raven_integrations/doctype/raven_document_notification`, `raven_bot`, `notification.py`) | Event-driven ERP-to-chat alerts (`send_alert_on`: New/Update/Submit/Cancel/Delete, `FORBIDDEN_DOCUMENT_TYPES` loop guard, bot-dispatched channel/DM messages) | Automated ERP status alerts posted to `Team Chat` on invoice settlement / submission approval |
-| `frappe/hrms` (`attendance`, `leave_application`, `expense_claim`) | Submittable (`is_submittable=1`) Attendance (`in_time`, `out_time`, `working_hours`, `late_entry`, `early_exit`), Leave Application (`from_date`, `to_date`, `half_day`, `total_leave_days`, `leave_approver`, `status`), Expense Claim (`expenses`, `total_claimed_amount`, `total_sanctioned_amount`, `expense_approver`, `approval_status`, `is_paid`) | `AttendanceRecord` clock-in/out + Staff Self-Service Leave & Expense requests in `TeamSupervisionView.tsx` with Romy/Akshay approval |
-| `frappe/erpnext` (`sales_invoice`, `quotation`) & `idurar/idurar-erp-crm` (`Invoice.ts`, `Quote.ts`) | `Sales Invoice` (`naming_series`, `posting_date`, `due_date`, `items`, `net_total`, `taxes`, `grand_total`, `paid_amount`, `outstanding_amount`, `status`) & IDURAR `invoiceSchema` (`number`, `year`, `date`, `expiredDate`, `converted.from/quote`, `items`, `subTotal`, `taxTotal`, `total`, `credit`, `discount`, `paymentStatus`, `isOverdue`, `pdf`) | `CodeXRFinanceView.tsx` (Total Payment, Paid Amount, Balance Payment Pending, live modal balance calculation, Printable Invoice view) |
-| `frappe/skills` & `lubusIN/frappe-skills` (`enterprise-patterns`, `printing-templates`, `deep-app-audit`, `review-ui-states`) | `docstatus` lifecycle (`0` Draft / `1` Submitted / `2` Cancelled), `Activity Log` `on_update` diffing, role-checked RPC mutations, print format templates | Role-gated mutations in `store.tsx`, `AuditLogEntry` diffing, Printable Invoice HTML/CSS layout |
+| **`horilla-opensource/horilla`** (`horilla_auth`, `horilla_api`, `axes`) | JWT + session auth; `django-axes` login lockout by username+IP; `/api/v1/auth/login/` returning `capabilities` role booleans; `/health/` omitting exact patch version (`status: ok, product: horilla, api: 1`) | `worker/auth.ts` (`POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`) using PBKDF2-SHA256 + SHA-256 hashed `HttpOnly` cookie (`astrivix_session`), atomic SQL `auth_rate_limits` lockout (`8` failures -> `15m`) keyed by `CF-Connecting-IP`, and `GET /api/health` |
+| **`horilla-opensource/horilla`** (`attendance`, `leave`, `pms`) | `attendance_attendance` (`attendance_date`, `attendance_clock_in`, `attendance_clock_out`, `at_work_second`, `attendance_validated`); `LeaveRequest` (`status`: `requested`->`approved`/`rejected`, `requested_days`, `modified_by`); `Objective` / `EmployeeObjective` (Manager assigns, Staff views & updates own progress, Staff `POST /api/v1/pms/objective/` blocked) | `migrations/0002_relational_erp.sql` (`attendance_records`, `daily_reports`, `leave_requests`, `expense_requests`, `early_clockout_requests`, `objectives`, `submissions`, `deliverable_files`); `POST /api/attendance/{clock-in,clock-out}` with UTC `report_date` daily-report lock (`409 needs_report`); `/api/objectives` (`POST` Founder-only, `PATCH` assigned Staff status only) |
+| **`horilla-opensource/horilla`** (`horilla_audit`) & **`iDempiere`** (`AD_ChangeLog`) | `HorillaAuditLog` (`django-simple-history`) automatically capturing row-level history (`history_id`, `history_date`, `history_user_id`, `history_type`) on every create/update/delete; **also fixes Horilla's observed `/settings/audit-history/` Staff `200` leak** | Server-only append-only `audit_logs` table (`timestamp` UTC ISO-8601, `actor_id`, `actor_name`, `actor_role`, `entity_type`, `entity_id`, `entity_label`, `action`, `summary`, `changes_json`); `GET /api/audit-logs` strictly returns `403` to Staff and UI tab is hidden |
+| **`idurar/idurar-erp-crm`** (`Admin`/`AdminPassword`, `Client`, `Quote`, `Invoice`, `Payment`, `Dashboard`) | Split credentials (`Admin` vs `AdminPassword`); strict Joi schema validation (`400` on unknown/bad fields); server-generated atomic invoice `number`/`year` & server-computed `subTotal`/`taxTotal`/`total`; `paymentStatus` state transitions (`unpaid`->`partially`->`paid`) with overpayment rejection (`amount <= total - discount - credit`); **also fixes IDURAR Community's unimplemented `quote/convert`** | `users.password_hash` omitted from all API DTOs; `worker/validation.ts` strict payload validation; `/api/invoices` & `/api/customers` & `/api/leads` strictly Founder-only (`403` Staff) with server-enforced `paidAmount` / `balance` / `paymentStatus` math and Printable Ceramic Invoice modal |
+| **`frappe/erpnext`** (`Sales Invoice`, `Quotation`, `India Compliance` GST) & **`Tryton`** / **`LedgerSMB`** | Double-entry/immutable invoice lifecycle (`docstatus` `0`/`1`/`2`), India GST breakdown (CGST/SGST/IGST, HSN/SAC codes, tax rate math), and strict state transitions preventing client tampering | `invoices` table & `ClientInvoiceGeneratorModal.tsx` supporting GST tax percentage/calculation, itemized line totals, settlement status (`unpaid`/`partially`/`paid`), and immutable server audit entries on settlement |
+| **`frappe/crm`** (`crm_deal`, `crm_status_change_log`) & **`twentyhq/twenty`** (`workspace-member`, `object-record`) | Deal stage transitions with duration/owner logs (`from`->`to`, `log_owner`); dynamic Workspace Member directory CRUD; Kanban + table pipeline views | `users` CRUD (`/api/users`, `/api/users/:id` for `AST-004`+ roster additions), `leads` pipeline (`SalesPipelineKanban.tsx`, `SalesOverviewView.tsx`, `SalesCustomersView.tsx`) strictly isolated to Founders (`403` Staff) |
+| **`frappe/hrms`** (`Attendance`, `Leave Application`, `Expense Claim`) & **`Kimai`** / **`OrangeHRM`** | Submittable (`is_submittable=1`) Employee Self-Service requests (`Attendance`, `Leave`, `Expense`) vs. Approver actions; strict server-side clock-in/out duration (`work_session_minutes`, `late_entry`, `early_exit`) | Staff Self-Service tabs in `TeamSupervisionView.tsx` + `ClockOutModal.tsx` (`clockIn`, `clockOut`, `submitDailyDrop`, `submitWorkDeliverable`, `submitLeaveRequest`, `submitExpenseRequest`, `requestEarlyClockOut`) paired with Founder approval actions (`/api/*/review`) |
+| **`The-Commit-Company/Raven`** (`raven_document_notification`, `raven_bot`) | Event-driven ERP-to-chat alerts on document submit/settlement with `FORBIDDEN_DOCUMENT_TYPES` loop guard and channel/DM isolation | Worker automatically posts system alerts into `chat_messages` on invoice payment (`Paid`), deliverable review, or leave/expense approval (no recursive trigger), with Staff restricted to `interns-marketing` / `general-strategy` |
+| **`sarmakska/staff-portal`** (`middleware.ts`, RLS) & **`Odoo`** (`ir.rule`) & **`Carbon`** (`RLS`) | Middleware + database row-level security isolating employees to their own records and stripped directory metadata (`StaffDirectoryEntry`), hiding executive/financial/CRM modules | `worker/rbac.ts` + `/api/workspace/state`: Staff receive **ONLY** own scoped records + sanitized `teamDirectory` (no other users' `email`/`phone`/`passwordHash`) + allowed chat channels; **ZERO** `customers`, `leads`, `invoices`, `campaigns`, `auditLogs`, `devices`, or task `budget` |
+| **`Plane` / `AureusERP` / `Crater` / `Dolibarr`** | Light Ceramic workspace navigation (`List`/`Kanban`/`Calendar`), policy-per-resource modular permissions, and clean printable invoice modals | Daylight Studio Ceramic design system (`#eaedf2` canvas, `#f8fafc` shell, `#ffffff` cards, `#0f172a` primary ink, zero neon colors) across `AstrivixLoginPortal`, `GlassySidebarV5`, `SolvikTopBar`, Founder ERP views, and Staff `TeamSupervisionView` |
 
-## Core Reference Pattern Details
+---
 
-### 1. Field-Level Audit Logs (`horilla_audit`, `frappe/crm`, `frappe/erpnext`, `lubusIN/frappe-skills`)
-- **Horilla (`horilla_audit/models.py`)**: Extends `django-simple-history` (`HistoricalRecords`) via `HorillaAuditLog` and `HorillaAuditInfo` (`history_title`, `history_description`, `history_highlight`, `history_tags` M2M to `AuditTag`), capturing per-field diffs and actor metadata.
-- **Frappe CRM (`crm_status_change_log/crm_status_change_log.json`)**: Tracks state transitions as a child table with `from`, `to`, `from_date`, `to_date`, `duration`, `from_type`, `to_type`, `last_status_change_log`, and `log_owner`.
-- **ERPNext & Frappe Skills (`enterprise-patterns.md`)**: `track_changes: 1` on DocTypes (`Sales Invoice`, `Attendance`) plus `on_update` hooks checking `doc.has_value_changed(...)` to write `Activity Log` entries (`reference_doctype`, `reference_name`, `action`, `data`).
+## 2. Reverse-Engineered Security & RBAC Matrix (Applied to `astrivix-erp`)
 
-### 2. Raven Chat ERP Alerts (`The-Commit-Company/Raven`)
-- **`raven_document_notification.py`**: Configurable ERP document triggers (`document_type`, `send_alert_on` in `["New Document", "Update", "Submit", "Cancel", "Delete"]`, optional `condition`, `recipients` via `User`/`Channel`/`DocField`/`Jinja`, and `Raven Bot` `sender`).
-- **Loop Prevention**: `FORBIDDEN_DOCUMENT_TYPES = frozenset({"Raven Message"})` prevents recursive alert storms when posting to chat.
-- **Delivery (`notification.py`)**: Dispatches channel/DM alerts with `link_doctype` and `link_document` references, respecting `allow_notifications` and quiet hours.
+Observing Horilla and IDURAR live highlighted 5 concrete security & correctness invariants that `astrivix-erp` enforces server-side in `worker/`:
 
-### 3. HRMS Attendance, Leave & Expense (`frappe/hrms`)
-- **Attendance (`attendance.json`, `is_submittable=1`, `track_changes=1`)**: `employee`, `attendance_date`, `status`, `shift`, `in_time`, `out_time`, `working_hours`, `standard_working_hours`, `late_entry`, `early_exit`, `half_day_status`, `leave_type`, `leave_application`.
-- **Leave Application (`leave_application.json`, `is_submittable=1`)**: `employee`, `leave_type`, `from_date`, `to_date`, `half_day`, `half_day_date`, `total_leave_days`, `leave_balance`, `leave_approver`, `posting_date`, `status`.
-- **Expense Claim (`expense_claim.json`, `is_submittable=1`)**: `employee`, `expense_approver`, `approval_status`, `expenses` (child table), `taxes`, `advances`, `total_claimed_amount`, `total_sanctioned_amount`, `total_advance_amount`, `grand_total`, `total_amount_reimbursed`, `is_paid`, `mode_of_payment`, `clearance_date`, `status`.
+1. **Fail-Closed Auth & Legacy Route Elimination (vs. current `astrivix-erp` split-brain):**
+   - Unlike Horilla's web `/settings/audit-history/` (which returned `200` to a non-staff Employee during live Playwright testing), every `/api/*` endpoint in `astrivix-erp` (except `/api/health`, `/api/auth/login`, `/api/auth/logout`) checks the `astrivix_session` `HttpOnly` cookie and returns **`401`** if missing/expired/revoked, and **`403`** for `status !== 'approved'` users on operational endpoints.
+   - All unauthenticated persona-bypass routes (`/romy`, `/akshay`, `/binil`, `/jithin`, `/founder`, `/astrodeck`) and dead `src/app/api/**` handlers are deleted.
+2. **Row-Level Staff-to-Staff & Role Isolation (from Odoo `ir.rule` + StaffPortal RLS + Horilla `CompanyScopedBackend`):**
+   - **Founders (`007` Romy Roy, `003` Akshay Kamal):** Full access to `/api/customers`, `/api/leads`, `/api/invoices`, `/api/campaigns`, `/api/audit-logs`, `/api/users`, `/api/invites`, `/api/approvals`, `/api/hunter/*`, `/api/sync/devices`, and all review endpoints.
+   - **Staff/Interns (`AST-001`–`AST-003`+):** Receive **`403`** on all Founder-only endpoints, **`403`** when attempting to transition another staff member's objective (`PATCH /api/objectives/:id/status`) or download another staff member's deliverable (`GET /api/deliverables/:id`), and `POST` mutations bind `user_id` / `submitter_id` / `sender_id` strictly from `session.userId` (never trusting client-supplied IDs).
+3. **Server-Authoritative Financial & Attendance Math (from IDURAR `paymentController` + Frappe `HRMS` + Kimai):**
+   - Invoice `subTotal`, `taxTotal`, `total`, `balance`, and `paymentStatus` (`unpaid` / `partially` / `paid`) are computed and validated server-side; overpayments and client-forged totals are rejected.
+   - Attendance `clock-out` enforces today's UTC `report_date` daily report OR an approved `early_clockout_requests` row (returning **`409` `{ ok: false, reason: 'needs_report' }`** when blocked) and computes `work_session_minutes` from UTC ISO-8601 timestamps.
+4. **Immutable Server-Written Audit Trail (from Horilla `HorillaAuditLog` + iDempiere `AD_ChangeLog`):**
+   - All mutations write directly to `audit_logs` inside the Worker (never client-generated locale strings or client-submitted audit payloads).
+5. **Upload & Transport Hardening (from Frappe `deep-app-audit` + IDURAR Joi validation):**
+   - `/api/deliverables/upload` enforces MIME allowlist (`PDF/PNG/JPEG/WEBP/TXT/CSV/XLSX`), `<= 1.5 MB` size limit, filename sanitization (rejecting `..` and null bytes), and `GET /api/deliverables/:id` serves `Content-Disposition: attachment` + `X-Content-Type-Options: nosniff`.
+   - Mutating `/api/*` requests enforce strict same-origin `Origin` checks (`403` on mismatch) and `Idempotency-Key` deduplication.
 
-### 4. Invoice & Quotation Schemas (`frappe/erpnext` & `idurar/idurar-erp-crm`)
-- **ERPNext `Sales Invoice` (`sales_invoice.json`)**: `naming_series`, `customer`, `posting_date`, `due_date`, `currency`, `items` (child table), `total_qty`, `net_total`, `taxes`, `total_taxes_and_charges`, `grand_total`, `rounded_total`, `discount_amount`, `paid_amount`, `outstanding_amount`, `payment_terms_template`, `payment_schedule`, `letter_head`, `status`.
-- **ERPNext `Quotation` (`quotation.json`)**: `naming_series`, `quotation_to`, `party_name`, `transaction_date`, `valid_till`, `revision_of`, `is_latest_revision`, `items`, `net_total`, `taxes`, `grand_total`, `lost_reasons`, `competitors`, `status`.
-- **IDURAR `Invoice.ts` & `Quote.ts`**: Mongoose schemas with `number`, `year`, `date`, `expiredDate`, `client` (autopopulated), `converted: { from: 'quote' | 'offer', quote, offer }`, `items` (`productSnapshot`, `itemName`, `quantity`, `price`, `total`), `taxRate`, `subTotal`, `taxTotal`, `total`, `currency`, `discount`, `credit`, `paymentStatus` (`unpaid` | `paid` | `partially`), `isOverdue`, `approved`, `status` (`draft` | `pending` | `sent` | `refunded` | `cancelled` | `on hold`), and `pdf` path.
+---
 
-## Strict Access & Isolation Rules
-- **Founders / Supervisors (`Romy Roy`, `Akshay Kamal`)**: Full access to all ERP modules (Management, Deal Pipeline, Customers, Invoices & Settlements, Memedeck & Lead Scraper, Schedule, Growth Reports, Interns & Supervision, Team Chat, Audit Log) + full Add/Edit/Delete CRUD on all client, invoice, deal, and staff records, plus Leave/Expense approvals.
-- **Interns & Marketing / Lead Gen Executives (`AST-001 Munavar Ali PM`, `AST-002 Anandhu A`, `AST-003 Chithra Thampan`, etc.)**: Zero access to company financials, client directories, deal pricing, audit logs, or growth reports. Restricted strictly to their Staff Workspace (login/logout, clock-in/out, assigned objectives, deliverable submission, self-service leave/expense requests, lead upload if lead-gen, and Interns & Marketing chat).
+## 3. Canonical Roster & D1 Target Mapping
+
+| Reference Pattern | `astrivix-erp` Canonical Implementation |
+|---|---|
+| Horilla `HorillaUser` + `Employee` (`badge_id`) + `Company` | `users` table: `007` (`Romy Roy`, `founder`), `003` (`Akshay Kamal`, `founder`), `AST-001` (`Munavar Ali PM`, `intern`), `AST-002` (`Anandhu A`, `marketing_exec`), `AST-003` (`Chithra Thampan`, `intern`), plus dynamic `AST-004`+ additions |
+| IDURAR `Client` + `Invoice` + `Payment` + ERPNext GST | `customers`, `leads`, `invoices` tables with GST-compatible tax calculation, payment settlements, and Ceramic printable invoice view |
+| Horilla `Attendance` + `LeaveRequest` + `Objective` | `attendance_records`, `daily_reports`, `leave_requests`, `expense_requests`, `early_clockout_requests`, `objectives`, `submissions`, `deliverable_files` |
+| Raven `Channel` + `Message` + `Notification` | `chat_messages`, `memos`, `kanban_tasks`, `vault_assets` with automated ERP alerts on settlement/approvals |
+| Horilla `HorillaAuditLog` + Frappe `Activity Log` | `audit_logs` (server append-only) + `idempotency_keys` + `auth_rate_limits` |

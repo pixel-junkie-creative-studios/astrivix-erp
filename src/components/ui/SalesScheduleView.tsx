@@ -1,23 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import { useErp } from '@/lib/store';
-import {
-  Calendar,
-  Clock,
-  Video,
-  Phone,
-  Sparkles,
-  CheckCircle2,
-  ChevronDown,
-  User,
-  ArrowUpRight,
-  TrendingUp,
-} from 'lucide-react';
+import { Video, Phone, Sparkles, ChevronDown } from 'lucide-react';
 
 export const SalesScheduleView: React.FC = () => {
-  const { currentUser, customers } = useErp();
+  const { users, customers } = useErp();
   const [selectedDay, setSelectedDay] = useState<number>(11);
 
   const days = [
@@ -44,22 +32,25 @@ export const SalesScheduleView: React.FC = () => {
     tag: c.joinedMonth ? `${c.joinedMonth} Client` : c.tier,
   }));
 
+  const clockedInCount = users.filter((u) => u.clockedIn).length;
+  const adherencePct = users.length > 0 ? Math.round((clockedInCount / users.length) * 100) : 100;
+
   return (
-    <div className="space-y-6 text-slate-900 font-sans">
+    <div className="space-y-6 text-[#0f172a] font-sans">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0f172a] tracking-tight">
             Schedule &amp; Calls
           </h1>
-          <p className="text-xs text-slate-500 font-sans mt-0.5">
-            Synchronized shift schedule (10:00 AM – 4:30 PM SLA) &amp; client meeting calendar
+          <p className="text-xs text-[#64748b] font-sans mt-0.5">
+            Synchronized shift schedule (09:30 AM – 04:00 PM SLA) &amp; client meeting calendar
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="px-3.5 py-1.5 rounded-full bg-white border border-slate-200/80 text-xs font-mono text-slate-800 shadow-sm flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="px-3.5 py-1.5 rounded-full bg-[#ffffff] border border-slate-200/80 text-xs font-mono text-[#0f172a] shadow-sm flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-600" />
             <span className="font-semibold">Shift SLA: 09:30 AM – 04:00 PM</span>
           </div>
         </div>
@@ -67,21 +58,21 @@ export const SalesScheduleView: React.FC = () => {
 
       {/* Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Top Left / Main: Upcoming Meetings Card */}
-        <div className="lg:col-span-2 bg-white border border-slate-200/80 rounded-[32px] p-6 shadow-[0_10px_35px_rgba(15,23,42,0.03)] flex flex-col justify-between">
+        {/* Upcoming Meetings Card */}
+        <div className="lg:col-span-2 bg-[#ffffff] border border-slate-200/80 rounded-[28px] p-6 shadow-[0_10px_30px_rgba(15,23,42,0.04)] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div>
-                <h3 className="font-extrabold text-base text-slate-900 tracking-tight">Upcoming Meetings</h3>
-                <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
-                  <Phone className="w-3.5 h-3.5 text-slate-700" />
-                  <span>3 calls · Thu, 11</span>
+                <h3 className="font-extrabold text-base text-[#0f172a] tracking-tight">Upcoming Meetings</h3>
+                <div className="flex items-center gap-2 text-xs text-[#64748b] mt-0.5">
+                  <Phone className="w-3.5 h-3.5 text-[#0f172a]" />
+                  <span>{upcomingCalls.length} calls · Thu, {selectedDay}</span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs text-slate-700">
-                <span className="font-medium">November 2026</span>
-                <ChevronDown className="w-3 h-3 text-slate-400" />
+              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f8fafc] border border-slate-200 text-xs text-[#475569]">
+                <span className="font-medium">Active Cycle</span>
+                <ChevronDown className="w-3 h-3 text-[#64748b]" />
               </div>
             </div>
 
@@ -89,12 +80,13 @@ export const SalesScheduleView: React.FC = () => {
             <div className="flex items-center justify-between gap-2 my-5">
               {days.map((d) => (
                 <button
+                  type="button"
                   key={d.num}
                   onClick={() => setSelectedDay(d.num)}
                   className={`flex-1 py-3 rounded-2xl flex flex-col items-center transition cursor-pointer ${
                     selectedDay === d.num
-                      ? 'bg-[#0f172a] text-white font-extrabold shadow-md scale-105'
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200/60'
+                      ? 'bg-[#0f172a] text-white font-extrabold shadow-md'
+                      : 'bg-[#f8fafc] hover:bg-[#f1f5f9] text-[#475569] border border-slate-200/70'
                   }`}
                 >
                   <span className="text-[11px] font-mono uppercase">{d.name}</span>
@@ -108,29 +100,29 @@ export const SalesScheduleView: React.FC = () => {
               {upcomingCalls.map((call, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/70 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
+                  className="p-4 rounded-2xl bg-[#f8fafc] hover:bg-[#f1f5f9] border border-slate-200/70 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-white text-slate-900 border border-slate-200 shadow-sm flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-2xl bg-white text-[#0f172a] border border-slate-200 shadow-sm flex items-center justify-center shrink-0">
                       <Video className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-extrabold text-sm text-slate-900 group-hover:text-black transition">
+                        <span className="font-extrabold text-sm text-[#0f172a] transition">
                           {call.client}
                         </span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-200/60 text-slate-700 font-mono">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[#475569] font-mono">
                           {call.tag}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        {call.person} · <span className="text-slate-600 font-medium">{call.agenda}</span>
+                      <div className="text-xs text-[#64748b] mt-0.5">
+                        {call.person} · <span className="text-[#475569] font-medium">{call.agenda}</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
-                    <span className="font-mono text-xs font-bold text-slate-700 bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-sm">
+                    <span className="font-mono text-xs font-bold text-[#0f172a] bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-sm">
                       {call.time}
                     </span>
                     <a
@@ -144,59 +136,70 @@ export const SalesScheduleView: React.FC = () => {
                   </div>
                 </div>
               ))}
+              {upcomingCalls.length === 0 && (
+                <div className="text-xs text-[#64748b] text-center py-6 bg-[#f8fafc] rounded-2xl border border-dashed border-slate-200">
+                  No client calls scheduled yet. Add customers in the Customer Directory.
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 mt-4">
-            <span>Shift hours synchronized across all Astrixx team members</span>
-            <span className="text-slate-900 font-mono font-bold">3 of 3 Confirmed</span>
+          <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-[#64748b] mt-4">
+            <span>Shift hours synchronized across all Astrivix team members</span>
+            <span className="text-[#0f172a] font-mono font-bold">
+              {upcomingCalls.length} Confirmed
+            </span>
           </div>
         </div>
 
-        {/* Right Column: Mini Monthly Plan & Shift Adherence */}
+        {/* Right Column: Shift Adherence */}
         <div className="space-y-6">
-          {/* Adherence Card */}
-          <div className="bg-white border border-slate-200/80 rounded-[32px] p-6 shadow-[0_10px_35px_rgba(15,23,42,0.03)]">
+          <div className="bg-[#ffffff] border border-slate-200/80 rounded-[28px] p-6 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <span className="font-bold text-sm text-slate-900">Shift Adherence</span>
-              <span className="text-xs text-slate-400 font-mono">09:30 AM - 04:00 PM</span>
+              <span className="font-bold text-sm text-[#0f172a]">Shift Adherence</span>
+              <span className="text-xs text-[#64748b] font-mono">09:30 AM - 04:00 PM</span>
             </div>
 
             <div className="my-5 flex items-center justify-center">
               <div className="w-28 h-28 rounded-full border-4 border-slate-100 border-t-[#0f172a] border-r-[#0f172a] flex flex-col items-center justify-center">
-                <span className="text-2xl font-extrabold text-slate-900 tracking-tight">100%</span>
-                <span className="text-[10px] font-mono text-slate-400">On SLA</span>
+                <span className="text-2xl font-extrabold text-[#0f172a] tracking-tight tabular-nums">
+                  {adherencePct}%
+                </span>
+                <span className="text-[10px] font-mono text-[#64748b]">
+                  {clockedInCount}/{users.length} Active
+                </span>
               </div>
             </div>
 
             <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between text-slate-600">
-                <span>Romy Roy (Head of Ops)</span>
-                <span className="font-mono font-bold text-emerald-600">Checked In</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-600">
-                <span>Akshay Kamal (Head of Growth)</span>
-                <span className="font-mono font-bold text-emerald-600">Checked In</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-600">
-                <span>Munavar Ali PM (Intern)</span>
-                <span className="font-mono font-bold text-slate-500">9:30 AM Shift</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-600">
-                <span>Anandhu A (Marketing Exec)</span>
-                <span className="font-mono font-bold text-slate-500">9:30 AM Shift</span>
-              </div>
+              {users.map((u) => (
+                <div key={u.id} className="flex items-center justify-between text-[#475569] py-1 border-b border-slate-100/80 last:border-none">
+                  <span className="truncate pr-2">
+                    {u.name} <span className="text-[#64748b] font-mono text-[10px]">({u.employeeId})</span>
+                  </span>
+                  <span
+                    className={`font-mono font-bold text-[10px] px-2 py-0.5 rounded-full shrink-0 border ${
+                      u.clockedIn
+                        ? 'bg-[#ecfdf5] text-[#065f46] border-emerald-200/80'
+                        : 'bg-[#f1f5f9] text-[#64748b] border-slate-200/80'
+                    }`}
+                  >
+                    {u.clockedIn ? 'Checked In' : 'Off Shift'}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* Quick Notice Card */}
-          <div className="bg-[#111622] text-white rounded-[32px] p-5 shadow-xl border border-white/10 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5 text-white" />
+          <div className="bg-[#ffffff] border border-slate-200/80 rounded-[28px] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)] flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-[#0f172a] text-white flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <div className="font-extrabold text-sm text-white">4:00 PM Daily Drop</div>
-              <div className="text-xs text-slate-300 mt-0.5">Automated prompt triggers 30m before shift wrap</div>
+              <div className="font-extrabold text-sm text-[#0f172a]">4:00 PM Daily Drop</div>
+              <div className="text-xs text-[#64748b] mt-0.5">
+                Mandatory report verification required prior to staff shift clock-out
+              </div>
             </div>
           </div>
         </div>

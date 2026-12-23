@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Astrivix Corp. Favicon">
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#0f172a" />
+  <path
+    d="M12 29V19C12 15.134 15.134 12 19 12H29"
+    stroke="#f8fafc"
+    stroke-width="3.75"
+    stroke-linecap="round"
+    opacity="0.72"
+  />
+  <path
+    d="M52 35V45C52 48.866 48.866 52 45 52H35"
+    stroke="#f8fafc"
+    stroke-width="3.75"
+    stroke-linecap="round"
+    opacity="0.72"
+  />
+  <path
+    d="M32 15.5L47.5 48.5H40L32 31L24 48.5H16.5L32 15.5Z"
+    fill="#ffffff"
+  />
+  <path
+    d="M28.8 40H35.2L37 44.2H27L28.8 40Z"
+    fill="#ffffff"
+  />
+</svg>

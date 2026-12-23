@@ -4,32 +4,50 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
-  --color-canvas-bg: #edf2f7;
+  --color-canvas-bg: #eaedf2;
+  --color-shell-bg: #f8fafc;
   --color-card-bg: #ffffff;
-  --color-card-border: rgba(0, 0, 0, 0.07);
-  --color-card-dark: #111622;
-  --color-card-dark-border: rgba(255, 255, 255, 0.1);
+  --color-subtle-bg: #f1f5f9;
+  --color-card-border: rgba(15, 23, 42, 0.08);
 
   --color-text-main: #0f172a;
+  --color-text-secondary: #475569;
   --color-text-muted: #64748b;
-  --color-text-light: #94a3b8;
 
   --color-accent-dark: #0f172a;
-  --color-accent-amber: #f59e0b;
-  --color-accent-coral: #ef4444;
-  --color-accent-blue: #3b82f6;
-  --color-accent-emerald: #10b981;
+  --color-accent-amber: #92400e;
+  --color-accent-coral: #9f1239;
+  --color-accent-blue: #1e40af;
+  --color-accent-emerald: #065f46;
 }
 
 :root {
-  --background: #edf2f7;
-  --foreground: #0f172a;
-  --primary-accent: #0f172a;
+  --bg-canvas: #eaedf2;
+  --bg-shell: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+  --border-hairline: rgba(15, 23, 42, 0.08);
+
+  --badge-emerald-bg: #ecfdf5;
+  --badge-emerald-ink: #065f46;
+  --badge-amber-bg: #fffbeb;
+  --badge-amber-ink: #92400e;
+  --badge-rose-bg: #fff1f2;
+  --badge-rose-ink: #9f1239;
+  --badge-blue-bg: #eff6ff;
+  --badge-blue-ink: #1e40af;
+
+  --background: var(--bg-canvas);
+  --foreground: var(--ink-primary);
+  --primary-accent: var(--ink-primary);
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
+  color: var(--ink-primary);
+  background: var(--bg-canvas);
   font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -40,26 +58,30 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.light-studio-card {
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.06);
+.light-studio-card,
+.glass-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
   border-radius: 28px;
-  color: #0f172a;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  color: var(--ink-primary);
+  transition: box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.light-studio-card:hover {
+.light-studio-card:hover,
+.glass-card:hover {
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.07);
-  border-color: rgba(0, 0, 0, 0.1);
+  border-color: rgba(15, 23, 42, 0.14);
 }
 
+/* Transitional Ceramic restyle while legacy M4/M5 usages migrate */
 .dark-accent-card {
-  background: #111622;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
   border-radius: 28px;
-  color: #ffffff;
+  color: var(--ink-primary);
 }
 
 .btn-black-pill {
@@ -69,13 +91,13 @@ body {
   border-radius: 9999px;
   padding: 0.5rem 1.25rem;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
 }
 
 .btn-black-pill:hover {
   background: #1e293b;
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.3);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.2);
 }
 
 .btn-black-pill:active {
@@ -83,10 +105,44 @@ body {
 }
 
 .soft-pill-badge {
-  background: rgba(15, 23, 42, 0.06);
-  color: #0f172a;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-hairline);
   font-weight: 600;
+}
+
+.badge-emerald {
+  background: var(--badge-emerald-bg);
+  color: var(--badge-emerald-ink);
+  border: 1px solid rgba(6, 95, 70, 0.14);
+}
+
+.badge-amber {
+  background: var(--badge-amber-bg);
+  color: var(--badge-amber-ink);
+  border: 1px solid rgba(146, 64, 14, 0.14);
+}
+
+.badge-rose {
+  background: var(--badge-rose-bg);
+  color: var(--badge-rose-ink);
+  border: 1px solid rgba(159, 18, 57, 0.14);
+}
+
+.badge-blue {
+  background: var(--badge-blue-bg);
+  color: var(--badge-blue-ink);
+  border: 1px solid rgba(30, 64, 175, 0.14);
+}
+
+@keyframes border-beam {
+  100% {
+    offset-distance: 100%;
+  }
+}
+
+.animate-border-beam {
+  animation: border-beam calc(var(--duration, 12) * 1s) infinite linear;
 }
 
 .no-scrollbar::-webkit-scrollbar {

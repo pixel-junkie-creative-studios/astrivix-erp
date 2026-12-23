@@ -1,10 +1,8 @@
 'use client';
 
-import { AstrodeckModule } from '@/components/AstrodeckModule';
-
 import React, { useState } from 'react';
 import { useErp } from '@/lib/store';
-import { FOUNDER_CONFIG } from '@/lib/constants';
+import { AstrivixMark } from '@/components/brand/AstrivixMark';
 import { GlassySidebarV5 } from '@/components/ui/GlassySidebarV5';
 import { SolvikTopBar } from '@/components/ui/SolvikTopBar';
 import { SalesOverviewView } from '@/components/ui/SalesOverviewView';
@@ -16,126 +14,113 @@ import { SalesGrowthView } from '@/components/ui/SalesGrowthView';
 import { TeamSupervisionView } from '@/components/ui/TeamSupervisionView';
 import { AuditLogPanel } from '@/components/ui/AuditLogPanel';
 import { CollaborationFloor } from '@/components/CollaborationFloor';
-import { AstrixxMarketerModule } from '@/components/AstrixxMarketerModule';
 import { DirectMemoSystem } from '@/components/DirectMemoSystem';
 import { AssetVault } from '@/components/AssetVault';
 import { GlassDirectivesBoard } from '@/components/ui/GlassDirectivesBoard';
 import { ProjectKanban } from '@/components/ProjectKanban';
-import { AdminDashboardV2 } from '@/components/ui/AdminDashboardV2';
-import { RoleOnboardingModal } from '@/components/RoleOnboardingModal';
-import { GoogleLoginModal } from '@/components/GoogleLoginModal';
-import { TeamInviteVerificationModal } from '@/components/TeamInviteVerificationModal';
+import { DailyReportsReviewPanel } from '@/components/DailyReportsReviewPanel';
 import { PendingApprovalScreen } from '@/components/PendingApprovalScreen';
 import { AstrivixLoginPortal } from '@/components/AstrivixLoginPortal';
 import { ReportReminderPill } from '@/components/ReportReminderPill';
 
 export default function Home() {
-  const { currentUser, isCoFounder, isAuthenticated } = useErp();
-
-  const isFounder =
-    isCoFounder ||
-    currentUser.role === 'founder' ||
-    currentUser.email.toLowerCase() === FOUNDER_CONFIG.email.toLowerCase();
-
-  const isRestrictedStaff =
-    currentUser.role === 'intern' ||
-    currentUser.role === 'marketing_exec' ||
-    currentUser.role === 'marketer';
-
+  const { currentUser, isBooting, isAuthenticated, isFounder } = useErp();
   const [activeTab, setActiveTab] = useState<string>('overview');
-  const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
-  const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
-  const [isTeamInviteModalOpen, setIsTeamInviteModalOpen] = useState(false);
+
+  if (isBooting) {
+    return (
+      <div className="min-h-screen w-full bg-[#eaedf2] text-[#0f172a] flex items-center justify-center p-6 font-sans">
+        <div className="w-full max-w-sm rounded-[28px] bg-[#ffffff] border border-slate-900/[0.08] p-8 shadow-[0_20px_60px_rgba(15,23,42,0.06)] flex flex-col items-center text-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#0f172a] flex items-center justify-center">
+            <AstrivixMark variant="mark" tone="obsidian" size={26} />
+          </div>
+          <div className="space-y-1">
+            <div className="text-sm font-extrabold text-[#0f172a] tracking-tight">
+              Astrivix Corp. Workspace
+            </div>
+            <div className="text-xs font-mono text-[#64748b]">
+              Verifying D1 session...
+            </div>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-[#f1f5f9] overflow-hidden">
+            <div className="h-full w-1/2 rounded-full bg-[#0f172a] animate-pulse" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return <AstrivixLoginPortal />;
   }
 
-  const isPendingApproval = currentUser.status === 'pending_approval' && !isFounder;
+  if (currentUser.status !== 'approved' && !isFounder) {
+    return <PendingApprovalScreen />;
+  }
+
+  const effectiveTab = isFounder ? activeTab : 'supervision';
 
   return (
-    <div className="min-h-screen bg-[#eaedf2] text-slate-900 flex flex-col font-sans selection:bg-slate-900 selection:text-white overflow-x-hidden p-2 sm:p-4 md:p-6">
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute inset-0 bg-[#eaedf2]" />
-        <div className="absolute -top-32 -right-32 w-[600px] h-[600px] rounded-full bg-gradient-to-br from-white/70 via-slate-200/30 to-transparent blur-[120px]" />
-        <div className="absolute top-1/2 left-1/4 w-[700px] h-[500px] rounded-full bg-gradient-to-tr from-slate-200/40 via-sky-100/20 to-transparent blur-[140px]" />
-      </div>
+    <div className="min-h-screen bg-[#eaedf2] text-[#0f172a] flex flex-col font-sans selection:bg-[#0f172a] selection:text-white overflow-x-hidden p-2 sm:p-4 md:p-6">
+      <GlassySidebarV5 activeView={effectiveTab} setActiveView={setActiveTab} />
 
-      <GlassySidebarV5 activeView={activeTab} setActiveView={setActiveTab} />
-
-      <div className="relative z-10 w-full max-w-[1540px] mx-auto bg-[#f8fafc] backdrop-blur-2xl border border-slate-200/80 rounded-[36px] shadow-[0_20px_60px_rgba(15,23,42,0.05)] p-4 sm:p-6 flex flex-col min-h-[92vh] overflow-hidden pl-4 sm:pl-[88px] md:pl-[96px]">
+      <div className="relative z-10 w-full max-w-[1540px] mx-auto bg-[#f8fafc] border border-slate-900/[0.08] rounded-[32px] shadow-[0_20px_60px_rgba(15,23,42,0.05)] p-4 sm:p-6 flex flex-col min-h-[92vh] overflow-hidden pl-4 sm:pl-[88px] md:pl-[96px]">
         <SolvikTopBar
-          activeTab={activeTab}
+          activeTab={effectiveTab}
           setActiveTab={setActiveTab}
-          onOpenSearch={() => setActiveTab('pipeline')}
+          onOpenSearch={isFounder ? () => setActiveTab('pipeline') : undefined}
         />
 
-        <div className="mt-5 flex-1 min-w-0">
+        <div className="mt-4 flex-1 min-w-0">
           <main className="w-full">
-            {isPendingApproval ? (
-              <PendingApprovalScreen />
-            ) : isRestrictedStaff ? (
+            {!isFounder ? (
               <TeamSupervisionView />
-            ) : activeTab === 'overview' ? (
+            ) : effectiveTab === 'overview' ? (
               <SalesOverviewView onNavigateTab={setActiveTab} />
-            ) : activeTab === 'pipeline' || activeTab === 'leads' ? (
+            ) : effectiveTab === 'pipeline' || effectiveTab === 'leads' ? (
               <SalesPipelineKanban />
-            ) : activeTab === 'customers' ? (
+            ) : effectiveTab === 'customers' ? (
               <SalesCustomersView />
-            ) : activeTab === 'schedule' ? (
+            ) : effectiveTab === 'schedule' ? (
               <SalesScheduleView />
-            ) : activeTab === 'finance' ? (
+            ) : effectiveTab === 'finance' || effectiveTab === 'invoices' ? (
               <CodeXRFinanceView />
-            ) : activeTab === 'astrodeck' || activeTab === 'memedeck' ? (
-              <AstrodeckModule />
-            ) : activeTab === 'growth' ? (
+            ) : effectiveTab === 'growth' ? (
               <SalesGrowthView />
-            ) : activeTab === 'supervision' || activeTab === 'interns' ? (
+            ) : effectiveTab === 'supervision' || effectiveTab === 'interns' ? (
               <TeamSupervisionView />
-            ) : activeTab === 'audit' ? (
+            ) : effectiveTab === 'reports' ? (
+              <DailyReportsReviewPanel
+                reviewerName={currentUser.name}
+                reviewerRole="founder"
+              />
+            ) : effectiveTab === 'audit' ? (
               <AuditLogPanel />
-            ) : activeTab === 'chat' || activeTab === 'floor' ? (
-              <div className="bg-white p-4 sm:p-6 rounded-[28px] border border-slate-200/80 shadow-[0_4px_20px_rgba(15,23,42,0.03)]">
+            ) : effectiveTab === 'chat' || effectiveTab === 'floor' ? (
+              <div className="bg-[#ffffff] p-4 sm:p-6 rounded-[28px] border border-slate-900/[0.08] shadow-sm">
                 <CollaborationFloor onOpenMemo={() => setActiveTab('memo')} />
               </div>
-            ) : activeTab === 'astrixx' ? (
-              <div className="bg-white p-4 sm:p-6 rounded-[28px] border border-slate-200/80 shadow-[0_4px_20px_rgba(15,23,42,0.03)]">
-                <AstrixxMarketerModule />
-              </div>
-            ) : activeTab === 'memo' ? (
+            ) : effectiveTab === 'memo' ? (
               <DirectMemoSystem />
-            ) : activeTab === 'vault' ? (
+            ) : effectiveTab === 'vault' ? (
               <AssetVault />
-            ) : activeTab === 'announcements' ? (
+            ) : effectiveTab === 'announcements' ? (
               <GlassDirectivesBoard />
-            ) : activeTab === 'projects' || activeTab === 'kanban' ? (
+            ) : effectiveTab === 'projects' || effectiveTab === 'kanban' ? (
               <ProjectKanban />
             ) : (
-              <AdminDashboardV2 currentTab={activeTab} setCurrentTab={setActiveTab} />
+              <SalesOverviewView onNavigateTab={setActiveTab} />
             )}
           </main>
         </div>
       </div>
 
-      <RoleOnboardingModal
-        isOpen={isRoleModalOpen}
-        onClose={() => setIsRoleModalOpen(false)}
-      />
-
-      <GoogleLoginModal
-        isOpen={isGoogleModalOpen}
-        onClose={() => setIsGoogleModalOpen(false)}
-        onSuccessOpenRoleModal={() => setIsRoleModalOpen(true)}
-      />
-
-      <TeamInviteVerificationModal
-        isOpen={isTeamInviteModalOpen}
-        onClose={() => setIsTeamInviteModalOpen(false)}
-      />
-
-      {!isRestrictedStaff && activeTab !== 'supervision' && activeTab !== 'interns' && (
-        <ReportReminderPill onOpenReportTab={() => setActiveTab('reports')} />
-      )}
+      {isFounder &&
+        effectiveTab !== 'supervision' &&
+        effectiveTab !== 'interns' &&
+        effectiveTab !== 'reports' && (
+          <ReportReminderPill onOpenReportTab={() => setActiveTab('reports')} />
+        )}
     </div>
   );
 }

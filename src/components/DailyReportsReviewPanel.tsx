@@ -6,21 +6,14 @@ import {
   FileText,
   CheckCircle2,
   Clock,
-  UserCheck,
-  AlertTriangle,
-  Sparkles,
   Users,
-  Search,
-  Filter,
-  Check,
-  MessageSquare,
   ShieldCheck,
-  TrendingUp,
   Download,
   Printer,
   Table,
-  CalendarRange,
   FileSpreadsheet,
+  AlertCircle,
+  RotateCcw,
 } from 'lucide-react';
 
 interface DailyReportsReviewPanelProps {
@@ -30,16 +23,14 @@ interface DailyReportsReviewPanelProps {
 
 export const DailyReportsReviewPanel: React.FC<DailyReportsReviewPanelProps> = ({
   reviewerName = 'Romy Roy',
-  reviewerRole = 'operations',
 }) => {
-  const { dailyDrops, users, sendChatMessage } = useErp();
+  const { dailyDrops, users, reviewDailyDrop, sendChatMessage, isFounder } = useErp();
 
   const [selectedUserFilter, setSelectedUserFilter] = useState<string>('all');
-  const [verifiedReportIds, setVerifiedReportIds] = useState<Record<string, { verifiedBy: string; verifiedAt: string }>>({
-    'drop-1': { verifiedBy: 'Romy Roy (Operations)', verifiedAt: '04:22 PM' },
-  });
   const [signedOffNotice, setSignedOffNotice] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'feed' | 'weekly_archive'>('feed');
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
 
   const handleExportCSV = () => {
     const headers = [
@@ -56,7 +47,7 @@ export const DailyReportsReviewPanel: React.FC<DailyReportsReviewPanelProps> = (
     ];
 
     const rows = dailyDrops.map((d) => {
-      const ver = verifiedReportIds[d.id];
+      const isApproved = d.reviewStatus === 'approved';
       return [
         `"${d.timestamp}"`,
         `"${d.userName}"`,
@@ -65,8 +56,8 @@ export const DailyReportsReviewPanel: React.FC<DailyReportsReviewPanelProps> = (
         `"${(d.blockers || '').replace(/"/g, '""')}"`,
         `"${(d.planTomorrow || '').replace(/"/g, '""')}"`,
         `"${(d.metrics || '').replace(/"/g, '""')}"`,
-        `"${ver ? 'Verified & Signed Off' : 'Pending Review'}"`,
-        `"${ver ? ver.verifiedBy : 'Pending Sign-Off'}"`,
+        `"${isApproved ? 'Verified & Signed Off' : d.reviewStatus === 'revision_needed' ? 'Revision Needed' : 'Pending Review'}"`,
+        `"${d.reviewedBy || 'Pending Sign-Off'}"`,
         `"${(d.tags || []).join('; ')}"`,
       ];
     });
@@ -91,90 +82,106 @@ export const DailyReportsReviewPanel: React.FC<DailyReportsReviewPanelProps> = (
     }
   };
 
-  // Client Acquisition Team Members
-  const TEAM_ROSTER = [
-    { id: 'user-jithin', name: 'Jithin Raj V P', empId: '008', role: 'Digital Marketing Executive' },
-    { id: 'user-binil', name: 'Binil Jayan', empId: '006', role: 'Lead Developer & Systems Architect' },
-    { id: 'user-akshay', name: 'Akshay Kamal', empId: '003', role: 'Co-Founder & BDM' },
-    { id: 'user-romy', name: 'Romy Roy', empId: '007', role: 'Co-Founder & Operations' },
-  ];
-
-  // Filter reports
   const filteredDrops = dailyDrops.filter((drop) => {
     if (selectedUserFilter === 'all') return true;
     return drop.userId === selectedUserFilter;
   });
 
-  const handleVerify = (reportId: string, employeeName: string) => {
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setVerifiedReportIds((prev) => ({
-      ...prev,
-      [reportId]: { verifiedBy: `${reviewerName}`, verifiedAt: timeStr },
-    }));
+  const handleVerify = async (
+    reportId: string,
+    employeeName: string,
+    status: 'approved' | 'revision_needed'
+  ) => {
+    setErrorMsg(null);
+    setReviewingId(reportId);
+    try {
+      const res = await reviewDailyDrop(
+        reportId,
+        status,
+        status === 'approved' ? `Verified by ${reviewerName}` : `Revision requested by ${reviewerName}`
+      );
+      if (!res.ok) {
+        setErrorMsg(res.error || 'Failed to update daily report review.');
+        return;
+      }
 
-    setSignedOffNotice(`Daily report for ${employeeName} verified & authorized by ${reviewerName}.`);
-    setTimeout(() => setSignedOffNotice(null), 3000);
-
-    sendChatMessage(
-      `✓ Daily Work Report for ${employeeName} has been formally verified and signed off for EOD departure by ${reviewerName}.`,
-      'general',
-      undefined,
-      { postType: 'standard' }
-    );
+      if (status === 'approved') {
+        await sendChatMessage(
+          `Daily Work Report for ${employeeName} has been verified and signed off by ${reviewerName}.`,
+          'general-strategy',
+          { postType: 'standard' }
+        );
+        setSignedOffNotice(`Daily report for ${employeeName} verified & authorized by ${reviewerName}.`);
+      } else {
+        setSignedOffNotice(`Revision requested on daily report for ${employeeName}.`);
+      }
+      setTimeout(() => setSignedOffNotice(null), 3000);
+    } finally {
+      setReviewingId(null);
+    }
   };
 
+  const approvedCount = dailyDrops.filter((d) => d.reviewStatus === 'approved').length;
+
   return (
-    <div className="space-y-6 font-sans animate-in fade-in">
+    <div className="space-y-6 font-sans text-[#0f172a]">
       {/* Toast Notice */}
       {signedOffNotice && (
-        <div className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono flex items-center gap-2 animate-in fade-in">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+        <div className="p-3.5 rounded-2xl bg-[#ecfdf5] border border-emerald-200 text-[#065f46] text-xs font-mono flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{signedOffNotice}</span>
         </div>
       )}
 
+      {errorMsg && (
+        <div className="p-3.5 rounded-2xl bg-[#fff1f2] border border-rose-200 text-[#9f1239] text-xs font-medium flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
       {/* Header Bar */}
-      <div className="p-6 rounded-[28px] bg-[#14171f] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+      <div className="p-6 rounded-[28px] bg-[#ffffff] border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
         <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-2xl bg-sky-500/20 text-sky-400 flex items-center justify-center font-bold">
+          <div className="w-10 h-10 rounded-2xl bg-[#0f172a] text-white flex items-center justify-center font-bold">
             <FileText className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-white tracking-tight">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-base font-extrabold text-[#0f172a] tracking-tight">
                 Daily Work Reports Review Panel
               </h2>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/20">
-                10:00 AM – 4:30 PM Shift
+              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#1e40af] border border-blue-200 font-semibold">
+                09:30 AM – 04:00 PM Shift
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Review 4-part end-of-day submissions from Client Acquisition Team members before clock-out sign-off.
+            <p className="text-xs text-[#64748b] mt-0.5">
+              Review 4-part end-of-day submissions from team members before clock-out sign-off.
             </p>
           </div>
         </div>
 
-        {/* Shift Compliance Status */}
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <div className="text-[10px] font-mono text-slate-500 uppercase">Shift Cutoff</div>
-            <div className="text-xs font-bold font-mono text-white">04:30 PM Mandatory</div>
+            <div className="text-[10px] font-mono text-[#64748b] uppercase">Shift Cutoff</div>
+            <div className="text-xs font-bold font-mono text-[#0f172a]">04:00 PM Mandatory</div>
           </div>
-          <div className="w-9 h-9 rounded-xl bg-black/50 border border-white/10 flex items-center justify-center text-lime-400">
+          <div className="w-9 h-9 rounded-xl bg-[#f8fafc] border border-slate-200 flex items-center justify-center text-[#0f172a]">
             <Clock className="w-4 h-4" />
           </div>
         </div>
       </div>
 
-      {/* Top Controls: View Switcher (Feed vs Weekly Archive) and 1-Click Export Buttons */}
+      {/* View Switcher & Export Buttons */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 p-1 rounded-2xl bg-[#14171f] border border-white/10 w-fit">
+        <div className="flex items-center gap-2 p-1 rounded-2xl bg-[#ffffff] border border-slate-200/80 w-fit shadow-sm">
           <button
+            type="button"
             onClick={() => setViewMode('feed')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 cursor-pointer ${
               viewMode === 'feed'
-                ? 'bg-sky-400 text-black shadow-md font-bold'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#0f172a] text-white shadow-sm font-bold'
+                : 'text-[#475569] hover:text-[#0f172a]'
             }`}
           >
             <FileText className="w-4 h-4" />
@@ -182,11 +189,12 @@ export const DailyReportsReviewPanel: React.FC<DailyReportsReviewPanelProps> = (
           </button>
 
           <button
+            type="button"
             onClick={() => setViewMode('weekly_archive')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 cursor-pointer ${
               viewMode === 'weekly_archive'
-                ? 'bg-sky-400 text-black shadow-md font-bold'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#0f172a] text-white shadow-sm font-bold'
+                : 'text-[#475569] hover:text-[#0f172a]'
             }`}
           >
             <Table className="w-4 h-4" />
@@ -194,23 +202,22 @@ export const DailyReportsReviewPanel: React.FC<DailyReportsReviewPanelProps> = (
           </button>
         </div>
 
-        {/* 1-Click Export Buttons */}
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={handleExportCSV}
-            className="px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-200 transition flex items-center gap-1.5 cursor-pointer"
-            title="Download CSV Table for Company Records"
+            className="px-3.5 py-2 rounded-xl bg-[#ffffff] hover:bg-[#f1f5f9] border border-slate-200 text-xs font-semibold text-[#0f172a] transition flex items-center gap-1.5 cursor-pointer shadow-sm"
           >
-            <Download className="w-3.5 h-3.5 text-sky-400" />
+            <Download className="w-3.5 h-3.5 text-[#1e40af]" />
             <span>Export CSV</span>
           </button>
 
           <button
+            type="button"
             onClick={handlePrintWeekly}
-            className="px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-200 transition flex items-center gap-1.5 cursor-pointer"
-            title="Print Official Signed-Off Weekly Summary"
+            className="px-3.5 py-2 rounded-xl bg-[#ffffff] hover:bg-[#f1f5f9] border border-slate-200 text-xs font-semibold text-[#0f172a] transition flex items-center gap-1.5 cursor-pointer shadow-sm"
           >
-            <Printer className="w-3.5 h-3.5 text-lime-400" />
+            <Printer className="w-3.5 h-3.5 text-[#065f46]" />
             <span>Print Records</span>
           </button>
         </div>
@@ -218,36 +225,38 @@ export const DailyReportsReviewPanel: React.FC<DailyReportsReviewPanelProps> = (
 
       {viewMode === 'feed' ? (
         <>
-          {/* Filter Tabs by Team Member */}
+          {/* Filter Tabs by Dynamic Team Roster */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
             <button
+              type="button"
               onClick={() => setSelectedUserFilter('all')}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 whitespace-nowrap ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 selectedUserFilter === 'all'
-                  ? 'bg-sky-400 text-black font-bold shadow-md'
-                  : 'bg-black/40 text-slate-400 hover:text-white border border-white/5'
+                  ? 'bg-[#0f172a] text-white font-bold shadow-sm'
+                  : 'bg-[#ffffff] text-[#475569] hover:text-[#0f172a] border border-slate-200'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
               <span>All Submissions ({dailyDrops.length})</span>
             </button>
 
-            {TEAM_ROSTER.map((m) => {
+            {users.map((m) => {
               const hasReport = dailyDrops.some((d) => d.userId === m.id);
               const isSelected = selectedUserFilter === m.id;
 
               return (
                 <button
+                  type="button"
                   key={m.id}
                   onClick={() => setSelectedUserFilter(m.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                     isSelected
-                      ? 'bg-sky-400 text-black font-bold shadow-md'
-                      : 'bg-black/40 text-slate-400 hover:text-white border border-white/5'
+                      ? 'bg-[#0f172a] text-white font-bold shadow-sm'
+                      : 'bg-[#ffffff] text-[#475569] hover:text-[#0f172a] border border-slate-200'
                   }`}
                 >
-                  <span className={`w-1.5 h-1.5 rounded-full ${hasReport ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                  <span>{m.name} [{m.empId}]</span>
+                  <span className={`w-1.5 h-1.5 rounded-full ${hasReport ? 'bg-emerald-600' : 'bg-amber-600'}`} />
+                  <span>{m.name} [{m.employeeId}]</span>
                 </button>
               );
             })}
@@ -256,104 +265,120 @@ export const DailyReportsReviewPanel: React.FC<DailyReportsReviewPanelProps> = (
           {/* Reports Feed */}
           <div className="space-y-4">
             {filteredDrops.length === 0 ? (
-              <div className="p-12 rounded-[28px] bg-[#14171f] border border-white/5 text-center text-slate-500 space-y-2">
-                <FileText className="w-10 h-10 mx-auto text-slate-600 mb-2" />
-                <div className="text-sm font-semibold text-slate-300">No Daily Reports Submitted Under This Filter</div>
-                <div className="text-xs text-slate-500">
-                  Shift reports are logged between 10:00 AM and 4:30 PM.
+              <div className="p-12 rounded-[28px] bg-[#ffffff] border border-slate-200/80 text-center text-[#64748b] space-y-2 shadow-sm">
+                <FileText className="w-10 h-10 mx-auto text-slate-300 mb-2" />
+                <div className="text-sm font-semibold text-[#0f172a]">No Daily Reports Submitted Under This Filter</div>
+                <div className="text-xs text-[#64748b]">
+                  Shift reports are logged between 09:30 AM and 04:00 PM.
                 </div>
               </div>
             ) : (
               filteredDrops.map((drop) => {
-                const verification = verifiedReportIds[drop.id];
-                const isVerified = !!verification;
+                const isVerified = drop.reviewStatus === 'approved';
+                const isRevision = drop.reviewStatus === 'revision_needed';
 
                 return (
                   <div
                     key={drop.id}
-                    className="p-6 rounded-[28px] bg-[#14171f] border border-white/10 space-y-5 shadow-xl hover:border-white/20 transition"
+                    className="p-6 rounded-[28px] bg-[#ffffff] border border-slate-200/80 space-y-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)] hover:border-slate-300 transition"
                   >
-                    {/* Report Header: Member Profile, Timestamp, Verification Badge */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center font-bold text-white text-sm">
+                        <div className="w-10 h-10 rounded-2xl bg-[#0f172a] flex items-center justify-center font-bold text-white text-sm">
                           {drop.userName.charAt(0)}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-white text-sm">{drop.userName}</span>
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10">
+                            <span className="font-bold text-[#0f172a] text-sm">{drop.userName}</span>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#f1f5f9] text-[#475569] border border-slate-200">
                               {drop.department}
                             </span>
                           </div>
-                          <div className="text-xs text-slate-500 font-mono mt-0.5 flex items-center gap-2">
-                            <Clock className="w-3 h-3 text-slate-400" />
+                          <div className="text-xs text-[#64748b] font-mono mt-0.5 flex items-center gap-2">
+                            <Clock className="w-3 h-3 text-[#64748b]" />
                             <span>Submitted: {drop.timestamp}</span>
                           </div>
                         </div>
                       </div>
 
-                      {/* Verification Pill / Action */}
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-2.5 flex-wrap">
                         {isVerified ? (
-                          <div className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono flex items-center gap-1.5">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                            <span>Verified by {verification.verifiedBy} ({verification.verifiedAt})</span>
+                          <div className="px-3 py-1.5 rounded-xl bg-[#ecfdf5] border border-emerald-200 text-[#065f46] text-xs font-mono flex items-center gap-1.5 font-semibold">
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>Verified by {drop.reviewedBy || reviewerName}</span>
                           </div>
                         ) : (
-                          <button
-                            onClick={() => handleVerify(drop.id, drop.userName)}
-                            className="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-black font-bold text-xs transition flex items-center gap-1.5 shadow-md shadow-sky-400/20"
-                          >
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            <span>Verify &amp; Sign Off</span>
-                          </button>
+                          <>
+                            {isRevision && (
+                              <span className="px-2.5 py-1 rounded-xl bg-[#fff1f2] border border-rose-200 text-[#9f1239] text-[11px] font-mono font-semibold">
+                                Revision Requested
+                              </span>
+                            )}
+                            {isFounder && (
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  disabled={reviewingId === drop.id}
+                                  onClick={() => void handleVerify(drop.id, drop.userName, 'approved')}
+                                  className="btn-black-pill text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                                >
+                                  <ShieldCheck className="w-3.5 h-3.5" />
+                                  <span>{reviewingId === drop.id ? 'Saving...' : 'Verify & Sign Off'}</span>
+                                </button>
+                                {!isRevision && (
+                                  <button
+                                    type="button"
+                                    disabled={reviewingId === drop.id}
+                                    onClick={() => void handleVerify(drop.id, drop.userName, 'revision_needed')}
+                                    className="px-3 py-2 rounded-full bg-[#fff1f2] hover:bg-rose-100 text-[#9f1239] border border-rose-200 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <RotateCcw className="w-3 h-3" />
+                                    <span>Revision</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>
 
-                    {/* 4-Part Report Breakdown */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                      {/* Part 1: Wins & Deliverables */}
-                      <div className="p-4 rounded-2xl bg-black/40 border border-white/5 space-y-1.5">
-                        <span className="text-[10px] font-mono font-bold text-sky-400 uppercase tracking-wider block">
+                      <div className="p-4 rounded-2xl bg-[#f8fafc] border border-slate-200/70 space-y-1.5">
+                        <span className="text-[10px] font-mono font-bold text-[#1e40af] uppercase tracking-wider block">
                           1. Deliverables &amp; Wins Completed Today
                         </span>
-                        <p className="text-slate-200 leading-relaxed font-sans">{drop.wins}</p>
+                        <p className="text-[#0f172a] leading-relaxed font-sans">{drop.wins}</p>
                       </div>
 
-                      {/* Part 2: Blockers / Escalations */}
-                      <div className="p-4 rounded-2xl bg-black/40 border border-white/5 space-y-1.5">
-                        <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-wider block">
+                      <div className="p-4 rounded-2xl bg-[#f8fafc] border border-slate-200/70 space-y-1.5">
+                        <span className="text-[10px] font-mono font-bold text-[#92400e] uppercase tracking-wider block">
                           2. Blockers / Escalations (if any)
                         </span>
-                        <p className="text-slate-200 leading-relaxed font-sans">{drop.blockers}</p>
+                        <p className="text-[#0f172a] leading-relaxed font-sans">{drop.blockers}</p>
                       </div>
 
-                      {/* Part 3: Action Items for Tomorrow */}
-                      <div className="p-4 rounded-2xl bg-black/40 border border-white/5 space-y-1.5">
-                        <span className="text-[10px] font-mono font-bold text-lime-400 uppercase tracking-wider block">
+                      <div className="p-4 rounded-2xl bg-[#f8fafc] border border-slate-200/70 space-y-1.5">
+                        <span className="text-[10px] font-mono font-bold text-[#0f172a] uppercase tracking-wider block">
                           3. Action Items Planned for Tomorrow
                         </span>
-                        <p className="text-slate-200 leading-relaxed font-sans">{drop.planTomorrow}</p>
+                        <p className="text-[#0f172a] leading-relaxed font-sans">{drop.planTomorrow}</p>
                       </div>
 
-                      {/* Part 4: Metrics & Numbers */}
-                      <div className="p-4 rounded-2xl bg-black/40 border border-white/5 space-y-1.5">
-                        <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-wider block">
+                      <div className="p-4 rounded-2xl bg-[#f8fafc] border border-slate-200/70 space-y-1.5">
+                        <span className="text-[10px] font-mono font-bold text-[#065f46] uppercase tracking-wider block">
                           4. Daily Performance Metrics
                         </span>
-                        <p className="text-slate-200 font-mono font-medium leading-relaxed">{drop.metrics}</p>
+                        <p className="text-[#0f172a] font-mono font-medium leading-relaxed">{drop.metrics || '—'}</p>
                       </div>
                     </div>
 
-                    {/* Tags Footer */}
                     {drop.tags && drop.tags.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/5">
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
                         {drop.tags.map((t, idx) => (
                           <span
                             key={idx}
-                            className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-white/5 text-slate-400 border border-white/5"
+                            className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-[#f1f5f9] text-[#475569] border border-slate-200/80"
                           >
                             #{t}
                           </span>
@@ -368,24 +393,24 @@ export const DailyReportsReviewPanel: React.FC<DailyReportsReviewPanelProps> = (
         </>
       ) : (
         /* Weekly Summary Archive Table */
-        <div className="p-6 rounded-[28px] bg-[#14171f] border border-white/10 shadow-xl space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
+        <div className="p-6 rounded-[28px] bg-[#ffffff] border border-slate-200/80 shadow-[0_10px_30px_rgba(15,23,42,0.04)] space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <FileSpreadsheet className="w-4 h-4 text-sky-400" />
+              <h3 className="text-base font-extrabold text-[#0f172a] flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-[#0f172a]" />
                 Weekly Performance Summary Archive
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Consolidated sign-off ledger across all 5 Client Acquisition Team members.
+              <p className="text-xs text-[#64748b] mt-0.5">
+                Consolidated sign-off ledger across all {users.length} Astrivix team members.
               </p>
             </div>
 
             <div className="flex items-center gap-2 text-xs font-mono">
-              <span className="px-3 py-1 rounded-xl bg-white/[0.04] border border-white/10 text-slate-300">
-                Total Logs: <strong className="text-white">{dailyDrops.length}</strong>
+              <span className="px-3 py-1 rounded-xl bg-[#f8fafc] border border-slate-200 text-[#475569]">
+                Total Logs: <strong className="text-[#0f172a]">{dailyDrops.length}</strong>
               </span>
-              <span className="px-3 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
-                Verified: <strong className="text-emerald-400">{Object.keys(verifiedReportIds).length}</strong>
+              <span className="px-3 py-1 rounded-xl bg-[#ecfdf5] border border-emerald-200 text-[#065f46]">
+                Verified: <strong>{approvedCount}</strong>
               </span>
             </div>
           </div>
@@ -393,7 +418,7 @@ export const DailyReportsReviewPanel: React.FC<DailyReportsReviewPanelProps> = (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs font-sans">
               <thead>
-                <tr className="border-b border-white/10 text-slate-400 font-mono text-[11px] uppercase tracking-wider bg-white/[0.02]">
+                <tr className="border-b border-slate-200 text-[#64748b] font-mono text-[11px] uppercase tracking-wider bg-[#f8fafc]">
                   <th className="py-3 px-4 font-semibold">Date &amp; Shift</th>
                   <th className="py-3 px-4 font-semibold">Employee</th>
                   <th className="py-3 px-4 font-semibold">Department</th>
@@ -402,37 +427,37 @@ export const DailyReportsReviewPanel: React.FC<DailyReportsReviewPanelProps> = (
                   <th className="py-3 px-4 font-semibold">Executive Sign-Off</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-slate-100">
                 {dailyDrops.map((drop) => {
-                  const ver = verifiedReportIds[drop.id];
+                  const isApproved = drop.reviewStatus === 'approved';
                   return (
-                    <tr key={drop.id} className="hover:bg-white/[0.02] transition">
-                      <td className="py-3.5 px-4 font-mono text-slate-300 whitespace-nowrap">
+                    <tr key={drop.id} className="hover:bg-[#f8fafc] transition">
+                      <td className="py-3.5 px-4 font-mono text-[#475569] whitespace-nowrap">
                         {drop.timestamp}
                       </td>
-                      <td className="py-3.5 px-4 font-semibold text-white whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-semibold text-[#0f172a] whitespace-nowrap">
                         {drop.userName}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded bg-white/5 border border-white/5 text-[10px] font-mono">
+                      <td className="py-3.5 px-4 text-[#475569] whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded bg-[#f1f5f9] border border-slate-200 text-[10px] font-mono">
                           {drop.department}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-slate-200 max-w-xs truncate" title={drop.wins}>
+                      <td className="py-3.5 px-4 text-[#0f172a] max-w-xs truncate" title={drop.wins}>
                         {drop.wins}
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-emerald-300 max-w-[200px] truncate" title={drop.metrics}>
-                        {drop.metrics}
+                      <td className="py-3.5 px-4 font-mono text-[#065f46] max-w-[200px] truncate" title={drop.metrics}>
+                        {drop.metrics || '—'}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        {ver ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[11px] font-semibold">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                            {ver.verifiedBy}
+                        {isApproved ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#ecfdf5] border border-emerald-200 text-[#065f46] font-mono text-[11px] font-semibold">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            {drop.reviewedBy || reviewerName}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 font-mono text-[11px]">
-                            Pending Sign-Off
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#fffbeb] border border-amber-200 text-[#92400e] font-mono text-[11px]">
+                            {drop.reviewStatus === 'revision_needed' ? 'Revision Needed' : 'Pending Sign-Off'}
                           </span>
                         )}
                       </td>

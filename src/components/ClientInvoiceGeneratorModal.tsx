@@ -1,18 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
+import { AstrivixMark } from '@/components/brand/AstrivixMark';
 import {
   X,
   Plus,
   Trash2,
   Printer,
-  Download,
-  Building2,
   CheckCircle2,
   FileText,
-  DollarSign,
   Receipt,
-  Sparkles,
 } from 'lucide-react';
 
 export interface InvoiceItem {
@@ -31,7 +28,7 @@ export interface ClientInvoiceData {
   clientAddress: string;
   currency: 'INR' | 'USD';
   items: InvoiceItem[];
-  gstRate: number; // 0 or 18
+  gstRate: number;
   issueDate: string;
   dueDate: string;
   notes: string;
@@ -40,27 +37,27 @@ export interface ClientInvoiceData {
 
 const PRESET_CLIENTS = [
   {
-    name: 'Apex FinTech India',
-    contact: 'Vikram Mehta',
-    email: 'billing@apexfintech.in',
-    gstin: '27AABCA5432B1Z8',
-    address: 'Level 14, Bandra Kurla Complex, Mumbai, MH',
+    name: 'DDCC Clinic',
+    contact: 'DDCC Clinic Desk',
+    email: 'contact@ddccclinic.in',
+    gstin: '32AABCD1029F1Z8',
+    address: 'Kochi, Kerala, India',
     currency: 'INR' as const,
   },
   {
-    name: 'Modra Ink Creative Labs',
-    contact: 'Sophie Zhang',
-    email: 'finance@modraink.com',
-    gstin: '07AAACM9981K1Z2',
-    address: '88 Design Avenue, Indiranagar, Bengaluru, KA',
+    name: 'D4 Princess Tower',
+    contact: 'D4 Princess Tower Desk',
+    email: 'contact@d4princesstower.in',
+    gstin: '32AABCD4411C1Z4',
+    address: 'Kochi, Kerala, India',
     currency: 'INR' as const,
   },
   {
-    name: 'BlueRock Corp',
-    contact: 'Maria Jones',
-    email: 'accounts@bluerockcorp.com',
-    gstin: '32AABCB4411C1Z4',
-    address: 'Infopark Phase II, Kochi, Kerala, India',
+    name: 'Peekaboo',
+    contact: 'Peekaboo Team',
+    email: 'hello@peekaboo.in',
+    gstin: '32AABCP9981K1Z2',
+    address: 'Bengaluru, Karnataka, India',
     currency: 'INR' as const,
   },
   {
@@ -76,7 +73,7 @@ const PRESET_CLIENTS = [
 interface ClientInvoiceGeneratorModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSaveInvoice: (invoice: ClientInvoiceData) => void;
+  onSaveInvoice: (invoice: ClientInvoiceData) => void | Promise<void>;
   initialInvoice?: ClientInvoiceData;
 }
 
@@ -89,12 +86,12 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
   const [invoiceId, setInvoiceId] = useState(
     initialInvoice?.id || `#AX-${Math.floor(100 + Math.random() * 900)}-${Math.floor(10 + Math.random() * 90)}`
   );
-  const [clientName, setClientName] = useState(initialInvoice?.clientName || 'Apex FinTech India');
-  const [clientContact, setClientContact] = useState(initialInvoice?.clientContact || 'Vikram Mehta');
-  const [clientEmail, setClientEmail] = useState(initialInvoice?.clientEmail || 'billing@apexfintech.in');
-  const [clientGstin, setClientGstin] = useState(initialInvoice?.clientGstin || '27AABCA5432B1Z8');
+  const [clientName, setClientName] = useState(initialInvoice?.clientName || 'DDCC Clinic');
+  const [clientContact, setClientContact] = useState(initialInvoice?.clientContact || 'DDCC Clinic Desk');
+  const [clientEmail, setClientEmail] = useState(initialInvoice?.clientEmail || 'contact@ddccclinic.in');
+  const [clientGstin, setClientGstin] = useState(initialInvoice?.clientGstin || '32AABCD1029F1Z8');
   const [clientAddress, setClientAddress] = useState(
-    initialInvoice?.clientAddress || 'Level 14, Bandra Kurla Complex, Mumbai, MH'
+    initialInvoice?.clientAddress || 'Kochi, Kerala, India'
   );
   const [currency, setCurrency] = useState<'INR' | 'USD'>(initialInvoice?.currency || 'INR');
   const [gstRate, setGstRate] = useState<number>(initialInvoice?.gstRate ?? 18);
@@ -104,15 +101,13 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
   const [dueDate, setDueDate] = useState(
     initialInvoice?.dueDate || new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0]
   );
-  const [notes, setNotes] = useState(
+  const [notes] = useState(
     initialInvoice?.notes || 'Payment due within 14 days of invoice receipt. Standard electronic transfer accepted.'
   );
 
   const [items, setItems] = useState<InvoiceItem[]>(
     initialInvoice?.items || [
-      { id: '1', description: 'Enterprise Client Acquisition Architecture & Funnel Strategy', quantity: 1, rate: 125000 },
-      { id: '2', description: 'Interactive Client Workspace & Experience Walkthrough Integration', quantity: 1, rate: 75000 },
-      { id: '3', description: 'Performance Ad Campaign Orchestration & Creative Delivery', quantity: 1, rate: 45000 },
+      { id: '1', description: 'Monthly Digital Marketing & Lead Generation Retainer', quantity: 1, rate: 25000 },
     ]
   );
 
@@ -143,12 +138,12 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
         id: `item-${Date.now()}`,
         description: 'Client Acquisition Strategy & Execution',
         quantity: 1,
-        rate: 25000,
+        rate: 20000,
       },
     ]);
   };
 
-  const handleUpdateItem = (id: string, field: keyof InvoiceItem, value: any) => {
+  const handleUpdateItem = (id: string, field: keyof InvoiceItem, value: string | number) => {
     setItems(items.map((i) => (i.id === id ? { ...i, [field]: value } : i)));
   };
 
@@ -157,7 +152,6 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
     setItems(items.filter((i) => i.id !== id));
   };
 
-  // Calculations
   const subTotal = items.reduce((acc, curr) => acc + (Number(curr.quantity) || 0) * (Number(curr.rate) || 0), 0);
   const gstAmount = (subTotal * gstRate) / 100;
   const grandTotal = subTotal + gstAmount;
@@ -170,8 +164,8 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
       : `${currencySymbol} ${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
-  const handleSave = () => {
-    onSaveInvoice({
+  const handleSave = async () => {
+    await onSaveInvoice({
       id: invoiceId,
       clientName,
       clientContact,
@@ -194,42 +188,43 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto animate-fadeIn">
-      {/* Outer Modal Container */}
-      <div className="relative w-full max-w-4xl bg-[#11121d] border border-white/10 rounded-3xl shadow-2xl overflow-hidden flex flex-col my-auto text-white">
-        
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/40 backdrop-blur-sm overflow-y-auto print:static print:bg-white print:p-0">
+      {/* Outer Modal Container (Daylight Studio Ceramic) */}
+      <div className="relative w-full max-w-4xl bg-[#ffffff] border border-slate-200 rounded-[28px] shadow-2xl overflow-hidden flex flex-col my-auto text-[#0f172a] print:border-none print:shadow-none print:rounded-none">
         {/* Header Bar */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#141624]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/80 bg-[#f8fafc] print:hidden">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-lime-400/10 text-lime-400 flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-xl bg-[#0f172a] text-white flex items-center justify-center font-bold">
               <Receipt className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-white tracking-tight">Client Invoice Generator</h2>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-lime-400/10 text-lime-400 border border-lime-400/30">
+                <h2 className="text-base font-extrabold text-[#0f172a] tracking-tight">Client Invoice Generator</h2>
+                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-[#ecfdf5] text-[#065f46] border border-emerald-200 font-semibold">
                   GST / Corporate Compliant
                 </span>
               </div>
-              <p className="text-xs text-zinc-400">Generate, customize and print corporate invoices for Astrivix clients</p>
+              <p className="text-xs text-[#64748b]">Generate, customize and print corporate invoices for Astrivix clients</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => setPreviewMode(!previewMode)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition border flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition border flex items-center gap-1.5 cursor-pointer ${
                 previewMode
-                  ? 'bg-lime-400 text-black font-bold border-lime-400'
-                  : 'bg-white/5 hover:bg-white/10 text-zinc-300 border-white/10'
+                  ? 'bg-[#0f172a] text-white font-bold border-[#0f172a]'
+                  : 'bg-white hover:bg-[#f1f5f9] text-[#0f172a] border-slate-200'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
               <span>{previewMode ? 'Edit Details' : 'Print Preview'}</span>
             </button>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition"
+              className="p-1.5 rounded-full text-[#64748b] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -237,93 +232,82 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 max-h-[75vh] overflow-y-auto">
+        <div className="p-6 max-h-[75vh] overflow-y-auto print:max-h-none print:p-0">
           {previewMode ? (
-            /* ================= PRINT PREVIEW (A4 INVOICE CANVAS) ================= */
-            <div id="astrivix-printable-invoice" className="bg-white text-zinc-900 rounded-2xl p-8 sm:p-10 shadow-2xl font-sans space-y-8 max-w-3xl mx-auto">
-              {/* Invoice Top Branding */}
-              <div className="flex items-start justify-between border-b pb-6 border-zinc-200">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-3">
-                    <img
-                      src="/astrivixwhitetransprnts.png"
-                      alt="Astrivix"
-                      className="h-9 w-auto filter invert"
-                    />
-                    <div>
-                      <h1 className="text-xl font-black tracking-tight text-black">ASTRIVIX TECHNOLOGIES</h1>
-                      <div className="text-[11px] font-mono text-zinc-600">Private Executive Client Acquisition &amp; Media</div>
-                    </div>
+            /* PRINT PREVIEW (A4 INVOICE CANVAS) */
+            <div id="astrivix-printable-invoice" className="bg-white text-[#0f172a] rounded-2xl p-8 sm:p-10 border border-slate-200 font-sans space-y-8 max-w-3xl mx-auto print:border-none">
+              <div className="flex items-start justify-between border-b pb-6 border-slate-200">
+                <div className="space-y-3">
+                  <div className="inline-flex items-center px-3.5 py-2 rounded-2xl bg-[#0f172a]">
+                    <AstrivixMark variant="lockup" tone="obsidian" size={30} descriptor="CLIENT ACQUISITION & MEDIA" />
                   </div>
-                  <div className="text-xs text-zinc-600 space-y-0.5 pt-1">
-                    <div>GSTIN: <strong className="text-zinc-900 font-mono">32AABCA1234F1Z5</strong></div>
-                    <div>Domain: <span className="text-black font-medium">astrivix.in</span> • contact@astrivix.in</div>
+                  <div className="text-xs text-[#475569] space-y-0.5 pt-1">
+                    <div>GSTIN: <strong className="text-[#0f172a] font-mono">32AABCA1234F1Z5</strong></div>
+                    <div>Domain: <span className="text-[#0f172a] font-medium">astrivix.in</span> • romy.ops@astrivix.in</div>
                     <div>Infopark Technology Campus, Kochi, Kerala, India - 682042</div>
                   </div>
                 </div>
 
                 <div className="text-right space-y-1">
-                  <span className="text-xs uppercase tracking-widest font-bold text-black bg-neutral-100 px-2.5 py-1 rounded">
+                  <span className="text-xs uppercase tracking-widest font-bold text-[#0f172a] bg-[#f1f5f9] border border-slate-200 px-2.5 py-1 rounded">
                     Tax Invoice
                   </span>
-                  <div className="text-xl font-bold font-mono text-zinc-900 pt-1">{invoiceId}</div>
-                  <div className="text-xs text-zinc-600">
-                    Date: <strong className="text-zinc-900">{issueDate}</strong>
+                  <div className="text-xl font-bold font-mono text-[#0f172a] pt-1">{invoiceId}</div>
+                  <div className="text-xs text-[#475569]">
+                    Date: <strong className="text-[#0f172a]">{issueDate}</strong>
                   </div>
-                  <div className="text-xs text-zinc-600">
-                    Due: <strong className="text-zinc-900">{dueDate}</strong>
+                  <div className="text-xs text-[#475569]">
+                    Due: <strong className="text-[#0f172a]">{dueDate}</strong>
                   </div>
                 </div>
               </div>
 
-              {/* Bill To & Client Info */}
-              <div className="grid grid-cols-2 gap-8 text-xs bg-zinc-50 p-4 rounded-xl border border-zinc-200">
+              <div className="grid grid-cols-2 gap-8 text-xs bg-[#f8fafc] p-4 rounded-xl border border-slate-200">
                 <div>
-                  <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider block mb-1">
+                  <span className="text-[10px] font-bold text-[#64748b] uppercase tracking-wider block mb-1">
                     Billed To:
                   </span>
-                  <div className="text-sm font-bold text-zinc-900">{clientName}</div>
-                  <div className="text-zinc-700 mt-0.5">{clientContact} • {clientEmail}</div>
-                  <div className="text-zinc-600 mt-1">{clientAddress}</div>
+                  <div className="text-sm font-bold text-[#0f172a]">{clientName}</div>
+                  <div className="text-[#475569] mt-0.5">{clientContact} • {clientEmail}</div>
+                  <div className="text-[#64748b] mt-1">{clientAddress}</div>
                   {clientGstin && (
-                    <div className="mt-1 font-mono text-zinc-700">
+                    <div className="mt-1 font-mono text-[#475569]">
                       Client GSTIN: <strong>{clientGstin}</strong>
                     </div>
                   )}
                 </div>
 
                 <div className="text-right">
-                  <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider block mb-1">
+                  <span className="text-[10px] font-bold text-[#64748b] uppercase tracking-wider block mb-1">
                     Payable Balance:
                   </span>
-                  <div className="text-2xl font-black text-black font-mono tracking-tight">
+                  <div className="text-2xl font-black text-[#0f172a] font-mono tracking-tight">
                     {formatMoney(grandTotal)}
                   </div>
-                  <div className="text-[11px] text-zinc-600 mt-1">Payment Method: NEFT / RTGS / Corporate Wire</div>
+                  <div className="text-[11px] text-[#64748b] mt-1">Payment Method: NEFT / RTGS / Corporate Wire</div>
                   {initialInvoice?.status === 'Paid' ? (
-                    <div className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold uppercase tracking-wider text-[11px]">
-                      ✓ PAID &amp; SETTLED IN FULL
+                    <div className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded border border-emerald-200 bg-[#ecfdf5] text-[#065f46] font-bold uppercase tracking-wider text-[11px]">
+                      PAID &amp; SETTLED IN FULL
                     </div>
                   ) : (
-                    <div className="text-[11px] font-medium text-emerald-700">Status: Pending Transfer</div>
+                    <div className="text-[11px] font-medium text-[#92400e]">Status: Pending Transfer</div>
                   )}
                 </div>
               </div>
 
-              {/* Line Items Table */}
               <div>
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b-2 border-zinc-900 text-zinc-900 font-bold uppercase tracking-wider text-[11px]">
+                    <tr className="border-b-2 border-[#0f172a] text-[#0f172a] font-bold uppercase tracking-wider text-[11px]">
                       <th className="py-2.5">Description</th>
                       <th className="py-2.5 text-center">Qty</th>
                       <th className="py-2.5 text-right">Unit Rate</th>
                       <th className="py-2.5 text-right">Amount</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200">
+                  <tbody className="divide-y divide-slate-200">
                     {items.map((item, index) => (
-                      <tr key={index} className="text-zinc-800">
+                      <tr key={index} className="text-[#0f172a]">
                         <td className="py-3 font-medium">{item.description}</td>
                         <td className="py-3 text-center font-mono">{item.quantity}</td>
                         <td className="py-3 text-right font-mono">{formatMoney(item.rate)}</td>
@@ -334,69 +318,64 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
                 </table>
               </div>
 
-              {/* Totals & Tax Breakdown */}
-              <div className="flex justify-end pt-4 border-t border-zinc-200">
+              <div className="flex justify-end pt-4 border-t border-slate-200">
                 <div className="w-72 space-y-2 text-xs">
-                  <div className="flex justify-between text-zinc-600">
+                  <div className="flex justify-between text-[#475569]">
                     <span>Taxable Subtotal:</span>
-                    <span className="font-mono font-semibold text-zinc-900">{formatMoney(subTotal)}</span>
+                    <span className="font-mono font-semibold text-[#0f172a]">{formatMoney(subTotal)}</span>
                   </div>
 
                   {gstRate > 0 ? (
                     <>
-                      <div className="flex justify-between text-zinc-600">
+                      <div className="flex justify-between text-[#475569]">
                         <span>CGST (9%):</span>
-                        <span className="font-mono text-zinc-900">{formatMoney(gstAmount / 2)}</span>
+                        <span className="font-mono text-[#0f172a]">{formatMoney(gstAmount / 2)}</span>
                       </div>
-                      <div className="flex justify-between text-zinc-600">
+                      <div className="flex justify-between text-[#475569]">
                         <span>SGST / UTGST (9%):</span>
-                        <span className="font-mono text-zinc-900">{formatMoney(gstAmount / 2)}</span>
+                        <span className="font-mono text-[#0f172a]">{formatMoney(gstAmount / 2)}</span>
                       </div>
                     </>
                   ) : (
-                    <div className="flex justify-between text-zinc-600">
+                    <div className="flex justify-between text-[#475569]">
                       <span>Export / Zero-Rated GST (0%):</span>
-                      <span className="font-mono text-zinc-900">{formatMoney(0)}</span>
+                      <span className="font-mono text-[#0f172a]">{formatMoney(0)}</span>
                     </div>
                   )}
 
-                  <div className="flex justify-between text-sm font-bold border-t-2 border-zinc-900 pt-2 text-zinc-900">
+                  <div className="flex justify-between text-sm font-bold border-t-2 border-[#0f172a] pt-2 text-[#0f172a]">
                     <span>Grand Total:</span>
-                    <span className="font-mono text-black text-base">{formatMoney(grandTotal)}</span>
+                    <span className="font-mono text-[#0f172a] text-base">{formatMoney(grandTotal)}</span>
                   </div>
                 </div>
               </div>
 
-              {/* Settlement Banking Details & Signature */}
-              <div className="grid grid-cols-2 gap-6 pt-6 border-t border-zinc-200 text-xs">
-                <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-200 space-y-1">
-                  <div className="font-bold text-zinc-900 uppercase text-[10px] tracking-wide">
+              <div className="grid grid-cols-2 gap-6 pt-6 border-t border-slate-200 text-xs">
+                <div className="p-3 bg-[#f8fafc] rounded-xl border border-slate-200 space-y-1">
+                  <div className="font-bold text-[#0f172a] uppercase text-[10px] tracking-wide">
                     Bank Settlement Credentials
                   </div>
-                  <div className="text-zinc-700">Account: <strong>Astrivix Technologies</strong></div>
-                  <div className="text-zinc-700">Bank: <strong>ICICI Bank, Infopark Branch</strong></div>
-                  <div className="text-zinc-700 font-mono">A/C No: <strong>412905001928</strong></div>
-                  <div className="text-zinc-700 font-mono">IFSC Code: <strong>ICIC0004129</strong></div>
-                  <div className="text-zinc-700 font-mono">UPI VPA: <strong>astrivix@icici</strong></div>
+                  <div className="text-[#475569]">Account: <strong className="text-[#0f172a]">Astrivix Corp.</strong></div>
+                  <div className="text-[#475569]">Bank: <strong className="text-[#0f172a]">ICICI Bank, Infopark Branch</strong></div>
+                  <div className="text-[#475569] font-mono">A/C No: <strong className="text-[#0f172a]">412905001928</strong></div>
+                  <div className="text-[#475569] font-mono">IFSC Code: <strong className="text-[#0f172a]">ICIC0004129</strong></div>
+                  <div className="text-[#475569] font-mono">UPI VPA: <strong className="text-[#0f172a]">astrivix@icici</strong></div>
                 </div>
 
                 <div className="flex flex-col justify-between text-right">
-                  <div className="text-[11px] text-zinc-600 italic">
-                    "{notes}"
-                  </div>
+                  <div className="text-[11px] text-[#64748b] italic">&ldquo;{notes}&rdquo;</div>
                   <div>
-                    <div className="font-serif italic text-base text-zinc-900 mb-1">Dwaiiypayan Chakrabhorthy</div>
-                    <div className="text-[10px] uppercase font-bold text-zinc-600">Authorized Signatory • Astrivix</div>
+                    <div className="font-serif italic text-base text-[#0f172a] mb-1">Romy Roy &amp; Akshay Kamal</div>
+                    <div className="text-[10px] uppercase font-bold text-[#64748b]">Authorized Signatories • Astrivix Corp.</div>
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            /* ================= EDIT MODE FORM ================= */
+            /* EDIT MODE FORM */
             <div className="space-y-6">
-              {/* Quick Client Selection */}
               <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#475569] mb-1.5">
                   Select Existing Client or Enter New:
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -405,33 +384,34 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
                       key={c.name}
                       type="button"
                       onClick={() => handleSelectClient(c.name)}
-                      className={`p-2.5 rounded-xl text-left border transition text-xs ${
+                      className={`p-2.5 rounded-xl text-left border transition text-xs cursor-pointer ${
                         clientName === c.name
-                          ? 'bg-lime-400/15 border-lime-400 text-white'
-                          : 'bg-white/5 border-white/5 text-zinc-400 hover:text-white hover:bg-white/10'
+                          ? 'bg-[#0f172a] border-[#0f172a] text-white'
+                          : 'bg-[#f8fafc] border-slate-200 text-[#475569] hover:text-[#0f172a] hover:bg-[#f1f5f9]'
                       }`}
                     >
                       <div className="font-semibold truncate">{c.name}</div>
-                      <div className="text-[10px] text-zinc-500 truncate">{c.currency} • {c.contact}</div>
+                      <div className={`text-[10px] truncate ${clientName === c.name ? 'text-slate-300' : 'text-[#64748b]'}`}>
+                        {c.currency} • {c.contact}
+                      </div>
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Invoice Metas */}
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 bg-white/[0.02] p-4 rounded-2xl border border-white/5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 bg-[#f8fafc] p-4 rounded-2xl border border-slate-200/80 text-xs">
                 <div>
-                  <label className="block text-zinc-400 mb-1">Invoice ID</label>
+                  <label className="block text-[#64748b] mb-1">Invoice ID</label>
                   <input
                     type="text"
                     value={invoiceId}
                     onChange={(e) => setInvoiceId(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white font-mono text-xs focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[#0f172a] font-mono text-xs focus:outline-none focus:border-[#0f172a]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 mb-1">Currency</label>
+                  <label className="block text-[#64748b] mb-1">Currency</label>
                   <select
                     value={currency}
                     onChange={(e) => {
@@ -440,76 +420,74 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
                       if (val === 'USD') setGstRate(0);
                       else setGstRate(18);
                     }}
-                    className="w-full px-3 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white text-xs focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[#0f172a] text-xs focus:outline-none focus:border-[#0f172a]"
                   >
-                    <option value="INR" className="bg-[#11121d]">INR (₹) - Domestic</option>
-                    <option value="USD" className="bg-[#11121d]">USD ($) - International</option>
+                    <option value="INR">INR (₹) - Domestic</option>
+                    <option value="USD">USD ($) - International</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 mb-1">Issue Date</label>
+                  <label className="block text-[#64748b] mb-1">Issue Date</label>
                   <input
                     type="date"
                     value={issueDate}
                     onChange={(e) => setIssueDate(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white text-xs focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[#0f172a] text-xs focus:outline-none focus:border-[#0f172a]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 mb-1">Payment Due Date</label>
+                  <label className="block text-[#64748b] mb-1">Payment Due Date</label>
                   <input
                     type="date"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white text-xs focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[#0f172a] text-xs focus:outline-none focus:border-[#0f172a]"
                   />
                 </div>
               </div>
 
-              {/* Client Details */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 <div>
-                  <label className="block text-zinc-400 mb-1">Client Business Name</label>
+                  <label className="block text-[#64748b] mb-1">Client Business Name</label>
                   <input
                     type="text"
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
-                    className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-2 bg-[#f8fafc] border border-slate-200 rounded-lg text-[#0f172a] focus:outline-none focus:border-[#0f172a]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 mb-1">Contact Person &amp; Email</label>
+                  <label className="block text-[#64748b] mb-1">Contact Email</label>
                   <input
                     type="text"
                     value={clientEmail}
                     onChange={(e) => setClientEmail(e.target.value)}
-                    className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-2 bg-[#f8fafc] border border-slate-200 rounded-lg text-[#0f172a] focus:outline-none focus:border-[#0f172a]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 mb-1">Client GSTIN / Tax ID</label>
+                  <label className="block text-[#64748b] mb-1">Client GSTIN / Tax ID</label>
                   <input
                     type="text"
                     value={clientGstin}
                     onChange={(e) => setClientGstin(e.target.value)}
-                    placeholder="27AABCA5432B1Z8"
-                    className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-white font-mono focus:outline-none focus:border-lime-400"
+                    placeholder="32AABCD1029F1Z8"
+                    className="w-full px-3 py-2 bg-[#f8fafc] border border-slate-200 rounded-lg text-[#0f172a] font-mono focus:outline-none focus:border-[#0f172a]"
                   />
                 </div>
               </div>
 
-              {/* Line Items */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-zinc-300">Deliverables &amp; Billable Items:</span>
+                  <span className="text-xs font-semibold text-[#0f172a]">Deliverables &amp; Billable Items:</span>
                   <button
                     type="button"
                     onClick={handleAddItem}
-                    className="text-xs text-lime-400 hover:text-lime-300 font-semibold flex items-center gap-1"
+                    className="text-xs text-[#0f172a] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add Line Item
@@ -517,10 +495,10 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
                 </div>
 
                 <div className="space-y-2">
-                  {items.map((item, index) => (
+                  {items.map((item) => (
                     <div
                       key={item.id}
-                      className="grid grid-cols-12 gap-2.5 items-center p-3 rounded-xl bg-white/[0.02] border border-white/5 text-xs"
+                      className="grid grid-cols-12 gap-2.5 items-center p-3 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs"
                     >
                       <div className="col-span-6">
                         <input
@@ -528,7 +506,7 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
                           value={item.description}
                           onChange={(e) => handleUpdateItem(item.id, 'description', e.target.value)}
                           placeholder="Service description"
-                          className="w-full px-3 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:border-lime-400"
+                          className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[#0f172a] focus:outline-none focus:border-[#0f172a]"
                         />
                       </div>
                       <div className="col-span-2">
@@ -538,7 +516,7 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
                           value={item.quantity}
                           onChange={(e) => handleUpdateItem(item.id, 'quantity', Number(e.target.value))}
                           placeholder="Qty"
-                          className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white text-center font-mono focus:outline-none focus:border-lime-400"
+                          className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[#0f172a] text-center font-mono focus:outline-none focus:border-[#0f172a]"
                         />
                       </div>
                       <div className="col-span-3">
@@ -547,14 +525,14 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
                           value={item.rate}
                           onChange={(e) => handleUpdateItem(item.id, 'rate', Number(e.target.value))}
                           placeholder="Unit rate"
-                          className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white text-right font-mono focus:outline-none focus:border-lime-400"
+                          className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[#0f172a] text-right font-mono focus:outline-none focus:border-[#0f172a]"
                         />
                       </div>
                       <div className="col-span-1 text-center">
                         <button
                           type="button"
                           onClick={() => handleRemoveItem(item.id)}
-                          className="p-1 rounded-lg text-zinc-500 hover:text-rose-400 transition"
+                          className="p-1 rounded-lg text-[#64748b] hover:text-[#9f1239] transition cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -564,26 +542,25 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
                 </div>
               </div>
 
-              {/* Financial Calculation Summary Bar */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/10 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200 text-xs">
                 <div>
-                  <label className="block text-zinc-400 mb-1">GST Application</label>
+                  <label className="block text-[#64748b] mb-1">GST Application</label>
                   <select
                     value={gstRate}
                     onChange={(e) => setGstRate(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-2 bg-[#f8fafc] border border-slate-200 rounded-lg text-[#0f172a] focus:outline-none focus:border-[#0f172a]"
                   >
-                    <option value={18} className="bg-[#11121d]">18% GST (CGST 9% + SGST 9%) - Domestic</option>
-                    <option value={0} className="bg-[#11121d]">0% GST (Zero-Rated / Export / SEZ)</option>
+                    <option value={18}>18% GST (CGST 9% + SGST 9%) - Domestic</option>
+                    <option value={0}>0% GST (Zero-Rated / Export / SEZ)</option>
                   </select>
-                  <p className="text-[10px] text-zinc-500 mt-1">Automatic CGST/SGST split applied on tax invoice.</p>
+                  <p className="text-[10px] text-[#64748b] mt-1">Automatic CGST/SGST split applied on tax invoice.</p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-right space-y-1">
-                  <div className="text-zinc-400 text-xs">Subtotal: <strong className="text-white font-mono">{formatMoney(subTotal)}</strong></div>
-                  <div className="text-zinc-400 text-xs">GST ({gstRate}%): <strong className="text-white font-mono">{formatMoney(gstAmount)}</strong></div>
-                  <div className="text-sm font-bold text-white pt-1 border-t border-white/10">
-                    Grand Total: <span className="text-lime-400 font-mono">{formatMoney(grandTotal)}</span>
+                <div className="p-4 rounded-xl bg-[#f8fafc] border border-slate-200 text-right space-y-1">
+                  <div className="text-[#475569] text-xs">Subtotal: <strong className="text-[#0f172a] font-mono">{formatMoney(subTotal)}</strong></div>
+                  <div className="text-[#475569] text-xs">GST ({gstRate}%): <strong className="text-[#0f172a] font-mono">{formatMoney(gstAmount)}</strong></div>
+                  <div className="text-sm font-bold text-[#0f172a] pt-1 border-t border-slate-200">
+                    Grand Total: <span className="text-[#065f46] font-mono">{formatMoney(grandTotal)}</span>
                   </div>
                 </div>
               </div>
@@ -592,8 +569,8 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
         </div>
 
         {/* Modal Footer Controls */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-white/10 bg-[#141624]">
-          <div className="text-xs text-zinc-400">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200/80 bg-[#f8fafc] print:hidden">
+          <div className="text-xs text-[#64748b]">
             {previewMode ? 'Ready for printing or PDF export' : 'Review live tax calculation before saving'}
           </div>
 
@@ -602,7 +579,7 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
               <button
                 type="button"
                 onClick={handlePrint}
-                className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold flex items-center gap-1.5 transition"
+                className="px-4 py-2 rounded-full bg-white hover:bg-[#f1f5f9] border border-slate-200 text-[#0f172a] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print / Save as PDF</span>
@@ -611,15 +588,14 @@ export const ClientInvoiceGeneratorModal: React.FC<ClientInvoiceGeneratorModalPr
 
             <button
               type="button"
-              onClick={handleSave}
-              className="px-5 py-2 rounded-xl bg-lime-400 hover:bg-lime-500 text-black text-xs font-bold flex items-center gap-1.5 transition shadow-lg"
+              onClick={() => void handleSave()}
+              className="btn-black-pill text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Save &amp; Add to Invoices</span>
             </button>
           </div>
         </div>
-
       </div>
     </div>
   );
